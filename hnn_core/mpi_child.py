@@ -50,9 +50,14 @@ class MPISimulation(object):
         If True, prints progress messages and status updates to log file.
     """
 
-    def __init__(self, skip_mpi_import=False, verbose_subprocess=False):
+    def __init__(
+        self, skip_mpi_import=False, commandline=False, verbose_subprocess=False
+    ):
+
         self.skip_mpi_import = skip_mpi_import
         self.logger = None
+        self.commandline = commandline
+
         if skip_mpi_import:
             self.rank = 0
         else:
@@ -78,9 +83,10 @@ class MPISimulation(object):
     def __exit__(self, type, value, traceback):
         # skip Finalize() if we didn't import MPI on __init__
         if hasattr(self, "comm"):
-            from mpi4py import MPI
+            if self.commandline:
+                from mpi4py import MPI
 
-            MPI.Finalize()
+                MPI.Finalize()
 
     def _read_net(self):
         """Read net broadcasted to all ranks on stdin"""
@@ -206,20 +212,29 @@ class MPISimulation(object):
         return sim_data
 
 
+def runit(net=None, tstop=None, dt=None, n_trials=None, commandline=False):
+    verbose_subprocess = "--verbose-subprocess" in sys.argv
+
+    with MPISimulation(
+        commandline=commandline, verbose_subprocess=verbose_subprocess
+    ) as mpi_sim:
+        if commandline:
+            net, tstop, dt, n_trials = mpi_sim._read_net()
+        sim_data = mpi_sim.run(net, tstop, dt, n_trials)
+        if commandline:
+            mpi_sim._send_data_to_parent_process(sim_data)
+            mpi_sim._wait_for_exit_signal()
+    return sim_data
+
+
 if __name__ == "__main__":
     """This file is called on command-line from nrniv"""
 
     import traceback
 
     rc = 0
-    verbose_subprocess = "--verbose-subprocess" in sys.argv
-
     try:
-        with MPISimulation(verbose_subprocess=verbose_subprocess) as mpi_sim:
-            net, tstop, dt, n_trials = mpi_sim._read_net()
-            sim_data = mpi_sim.run(net, tstop, dt, n_trials)
-            mpi_sim._send_data_to_parent_process(sim_data)
-            mpi_sim._wait_for_exit_signal()
+        runit(commandline=True)
     except Exception:
         # This can be useful to indicate the problem to the
         # caller (in parallel_backends.py)
