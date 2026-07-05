@@ -184,6 +184,7 @@ def neymotin_2020_model(
     legacy_mode=False,
     mesh_shape=(10, 10),
     add_erp_drives=False,
+    orignal_synapse_creation=True,
 ):
     """Instantiate the network model described in Neymotin et al. 2020
 
@@ -307,6 +308,7 @@ def neymotin_2020_model(
         mesh_shape=mesh_shape,
         pos_dict=pos_dict,
         cell_types=cell_types,
+        orignal_synapse_creation=orignal_synapse_creation,
     )
 
     delay = net.delay
@@ -546,6 +548,7 @@ def jones_2009_model(
     add_erp_drives=False,
     legacy_mode=False,
     mesh_shape=(10, 10),
+    orignal_synapse_creation=True,
 ):
     """Instantiate the network model described in Jones et al., 2009.
 
@@ -624,6 +627,7 @@ def jones_2009_model(
         add_erp_drives=add_erp_drives,
         legacy_mode=legacy_mode,
         mesh_shape=mesh_shape,
+        orignal_synapse_creation=orignal_synapse_creation,
     )
     return net
 
@@ -633,6 +637,7 @@ def law_2021_model(
     add_drives_from_params=False,
     legacy_mode=False,
     mesh_shape=(10, 10),
+    orignal_synapse_creation=True,
 ):
     """Instantiate the network model described in Law et al., 2021.
 
@@ -705,6 +710,7 @@ def law_2021_model(
         add_drives_from_params=add_drives_from_params,
         legacy_mode=legacy_mode,
         mesh_shape=mesh_shape,
+        orignal_synapse_creation=orignal_synapse_creation,
     )
     # Ensure model_variant and params' cell types match current model (same cell types
     # as 'neymotin_2020_model')
@@ -761,6 +767,7 @@ def calcium_model(
     add_drives_from_params=False,
     legacy_mode=False,
     mesh_shape=(10, 10),
+    orignal_synapse_creation=True,
 ):
     """Instantiate the Jones 2009 model with improved calcium dynamics in
     L5 pyramidal neurons. For more details on changes to calcium dynamics
@@ -827,6 +834,7 @@ def calcium_model(
         add_drives_from_params=add_drives_from_params,
         legacy_mode=legacy_mode,
         mesh_shape=mesh_shape,
+        orignal_synapse_creation=orignal_synapse_creation,
     )
 
     # Ensure model_variant and params' cell types match current model (same cell types
