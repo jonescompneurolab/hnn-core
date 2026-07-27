@@ -536,9 +536,6 @@ def neymotin_2020_model(
             event_seed=777,
         )
 
-    if isinstance(synapse_tree, dict):
-        net.build_synapse_trees_using_input_tree()
-
     return net
 
 
