@@ -164,6 +164,7 @@ if __name__ == "__main__":
             "numpy >=1.14, <= 2.4.6",
             "scipy <= 1.17.1",
             'NEURON >=7.7, <=9.0.2; platform_system != "Windows"',
+            "pandas",
         ],
         extras_require=extras,
         python_requires=">=3.9, <3.15",
