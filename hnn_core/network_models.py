@@ -309,7 +309,7 @@ def neymotin_2020_model(
         pos_dict=pos_dict,
         cell_types=cell_types,
         orignal_synpase_creation=orignal_synapse_creation,
-    )    
+    )
     delay = net.delay
 
     # Ensure model_variant and params' cell types match current model
@@ -418,7 +418,15 @@ def neymotin_2020_model(
     weight = net._params[key]
     loc = "soma"
     receptor = "ampa"
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha,)
+    net.add_connection(
+        src_cell,
+        target_cell,
+        loc,
+        receptor,
+        weight,
+        delay,
+        lamtha,
+    )
 
     src_cell = "L2_pyramidal"
     lamtha = 3.0
@@ -426,7 +434,15 @@ def neymotin_2020_model(
     weight = net._params[key]
     loc = "soma"
     receptor = "ampa"
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha,)
+    net.add_connection(
+        src_cell,
+        target_cell,
+        loc,
+        receptor,
+        weight,
+        delay,
+        lamtha,
+    )
 
     if add_erp_drives:
         # This new flag is an attempt to simplify and canonize the ERP drives in the
