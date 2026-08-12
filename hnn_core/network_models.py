@@ -22,6 +22,7 @@ from .cells_default import (
 )
 from .externals.mne import _validate_type
 from .dipole import _correct_baseline_dueckerET, _correct_baseline_neymotin2020
+import pandas as pd
 
 # Default cell metadata for the standard Jones 2009 network cell types.
 # Defined here at module level so that other code (e.g. JSON
@@ -184,7 +185,7 @@ def neymotin_2020_model(
     legacy_mode=False,
     mesh_shape=(10, 10),
     add_erp_drives=False,
-    orignal_synapse_creation=True,
+    use_data_frame=False,
 ):
     """Instantiate the network model described in Neymotin et al. 2020
 
@@ -195,6 +196,10 @@ def neymotin_2020_model(
         reproduce the default ERP simulation behavior. This is the recommended way to
         add default ERP drives. Incompatible with arguments ``add_drives_from_params``,
         ``params``, and ``legacy_mode``.
+    use_data_frame : True | False | Dataframe | Path of a string containing path
+        If False(default) ,used connectivity list to place synapses
+        If True , uses dataframe object to place the synapses.
+        Also , users can also input a custom dataframe or path storing dataframe./
     mesh_shape : tuple of int (default: (10, 10))
         Defines the (n_x, n_y) shape of the grid of pyramidal cells.
     params : str | Path | dict | None, default=None
@@ -261,7 +266,20 @@ def neymotin_2020_model(
         params = read_params(params)
     # If the user has provided params as a dict, then we don't need to load it from
     # file, and its correctness will be checked later inside the `Network` initializer.
+    if isinstance(use_data_frame, str):
+        use_data_frame = pd.read_pickle(use_data_frame)# we need to validate this 
 
+    # the next lines in comments we dont need for comments , its just for explaning my understanding.
+
+    #elif  isinstance dataframe
+        # then let it the dataframe the user inputted . we would need to validate it.
+
+    #elif if is true or false
+        # then let it remain a bool . we dont need validation here as this would only seperate in add_connection .
+
+    #     
+
+    
     # Define cell types for Jones 2009 model
     # data is here in metaData format
     cell_types = {
@@ -308,141 +326,143 @@ def neymotin_2020_model(
         mesh_shape=mesh_shape,
         pos_dict=pos_dict,
         cell_types=cell_types,
-        orignal_synpase_creation=orignal_synapse_creation,
+        use_data_frame=use_data_frame,
     )
     delay = net.delay
 
     # Ensure model_variant and params' cell types match current model
     net._model_variant = _validate_params_for_model(net, params, "neymotin_2020_model")
 
-    # source of synapse is always at soma
-    # layer2 Pyr -> layer2 Pyr
-    # layer5 Pyr -> layer5 Pyr
-    lamtha = 3.0
-    loc = "proximal"
-    for target_cell in ["L2_pyramidal", "L5_pyramidal"]:
-        for receptor in ["nmda", "ampa"]:
-            key = (
-                f"gbar_{_short_name(target_cell)}_{_short_name(target_cell)}_{receptor}"
-            )
+    if isinstance(use_data_frame,bool) :
+        # source of synapse is always at soma
+
+        # layer2 Pyr -> layer2 Pyr
+        # layer5 Pyr -> layer5 Pyr
+        lamtha = 3.0
+        loc = "proximal"
+        for target_cell in ["L2_pyramidal", "L5_pyramidal"]:
+            for receptor in ["nmda", "ampa"]:
+                key = (
+                    f"gbar_{_short_name(target_cell)}_{_short_name(target_cell)}_{receptor}"
+                )
+                weight = net._params[key]
+                net.add_connection(
+                    target_cell,
+                    target_cell,
+                    loc,
+                    receptor,
+                    weight,
+                    delay,
+                    lamtha,
+                    allow_autapses=False,
+                )
+
+        # layer2 Basket -> layer2 Pyr
+        src_cell = "L2_basket"
+        target_cell = "L2_pyramidal"
+        lamtha = 50.0
+        loc = "soma"
+        for receptor in ["gabaa", "gabab"]:
+            key = f"gbar_L2Basket_L2Pyr_{receptor}"
             weight = net._params[key]
-            net.add_connection(
-                target_cell,
-                target_cell,
-                loc,
-                receptor,
-                weight,
-                delay,
-                lamtha,
-                allow_autapses=False,
-            )
+            net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
 
-    # layer2 Basket -> layer2 Pyr
-    src_cell = "L2_basket"
-    target_cell = "L2_pyramidal"
-    lamtha = 50.0
-    loc = "soma"
-    for receptor in ["gabaa", "gabab"]:
-        key = f"gbar_L2Basket_L2Pyr_{receptor}"
+        # layer5 Basket -> layer5 Pyr
+        src_cell = "L5_basket"
+        target_cell = "L5_pyramidal"
+        lamtha = 70.0
+        loc = "soma"
+        for receptor in ["gabaa", "gabab"]:
+            key = f"gbar_L5Basket_{_short_name(target_cell)}_{receptor}"
+            weight = net._params[key]
+            net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+
+        # layer2 Pyr -> layer5 Pyr
+        src_cell = "L2_pyramidal"
+        lamtha = 3.0
+        receptor = "ampa"
+        for loc in ["proximal", "distal"]:
+            key = f"gbar_L2Pyr_{_short_name(target_cell)}"
+            weight = net._params[key]
+            net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+
+        # layer2 Basket -> layer5 Pyr
+        src_cell = "L2_basket"
+        lamtha = 50.0
+        key = f"gbar_L2Basket_{_short_name(target_cell)}"
         weight = net._params[key]
+        loc = "distal"
+        receptor = "gabaa"
         net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
 
-    # layer5 Basket -> layer5 Pyr
-    src_cell = "L5_basket"
-    target_cell = "L5_pyramidal"
-    lamtha = 70.0
-    loc = "soma"
-    for receptor in ["gabaa", "gabab"]:
-        key = f"gbar_L5Basket_{_short_name(target_cell)}_{receptor}"
-        weight = net._params[key]
-        net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
-
-    # layer2 Pyr -> layer5 Pyr
-    src_cell = "L2_pyramidal"
-    lamtha = 3.0
-    receptor = "ampa"
-    for loc in ["proximal", "distal"]:
+        # xx -> layer2 Basket
+        src_cell = "L2_pyramidal"
+        target_cell = "L2_basket"
+        lamtha = 3.0
         key = f"gbar_L2Pyr_{_short_name(target_cell)}"
         weight = net._params[key]
+        loc = "soma"
+        receptor = "ampa"
         net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
 
-    # layer2 Basket -> layer5 Pyr
-    src_cell = "L2_basket"
-    lamtha = 50.0
-    key = f"gbar_L2Basket_{_short_name(target_cell)}"
-    weight = net._params[key]
-    loc = "distal"
-    receptor = "gabaa"
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+        src_cell = "L2_basket"
+        lamtha = 20.0
+        key = f"gbar_L2Basket_{_short_name(target_cell)}"
+        weight = net._params[key]
+        loc = "soma"
+        receptor = "gabaa"
+        net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
 
-    # xx -> layer2 Basket
-    src_cell = "L2_pyramidal"
-    target_cell = "L2_basket"
-    lamtha = 3.0
-    key = f"gbar_L2Pyr_{_short_name(target_cell)}"
-    weight = net._params[key]
-    loc = "soma"
-    receptor = "ampa"
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+        # xx -> layer5 Basket
+        src_cell = "L5_basket"
+        target_cell = "L5_basket"
+        lamtha = 20.0
+        loc = "soma"
+        receptor = "gabaa"
+        key = f"gbar_L5Basket_{_short_name(target_cell)}"
+        weight = net._params[key]
+        net.add_connection(
+            src_cell,
+            target_cell,
+            loc,
+            receptor,
+            weight,
+            delay,
+            lamtha,
+            allow_autapses=False,
+        )
 
-    src_cell = "L2_basket"
-    lamtha = 20.0
-    key = f"gbar_L2Basket_{_short_name(target_cell)}"
-    weight = net._params[key]
-    loc = "soma"
-    receptor = "gabaa"
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+        src_cell = "L5_pyramidal"
+        lamtha = 3.0
+        key = f"gbar_L5Pyr_{_short_name(target_cell)}"
+        weight = net._params[key]
+        loc = "soma"
+        receptor = "ampa"
+        net.add_connection(
+            src_cell,
+            target_cell,
+            loc,
+            receptor,
+            weight,
+            delay,
+            lamtha,
+        )
 
-    # xx -> layer5 Basket
-    src_cell = "L5_basket"
-    target_cell = "L5_basket"
-    lamtha = 20.0
-    loc = "soma"
-    receptor = "gabaa"
-    key = f"gbar_L5Basket_{_short_name(target_cell)}"
-    weight = net._params[key]
-    net.add_connection(
-        src_cell,
-        target_cell,
-        loc,
-        receptor,
-        weight,
-        delay,
-        lamtha,
-        allow_autapses=False,
-    )
-
-    src_cell = "L5_pyramidal"
-    lamtha = 3.0
-    key = f"gbar_L5Pyr_{_short_name(target_cell)}"
-    weight = net._params[key]
-    loc = "soma"
-    receptor = "ampa"
-    net.add_connection(
-        src_cell,
-        target_cell,
-        loc,
-        receptor,
-        weight,
-        delay,
-        lamtha,
-    )
-
-    src_cell = "L2_pyramidal"
-    lamtha = 3.0
-    key = f"gbar_L2Pyr_{_short_name(target_cell)}"
-    weight = net._params[key]
-    loc = "soma"
-    receptor = "ampa"
-    net.add_connection(
-        src_cell,
-        target_cell,
-        loc,
-        receptor,
-        weight,
-        delay,
-        lamtha,
-    )
+        src_cell = "L2_pyramidal"
+        lamtha = 3.0
+        key = f"gbar_L2Pyr_{_short_name(target_cell)}"
+        weight = net._params[key]
+        loc = "soma"
+        receptor = "ampa"
+        net.add_connection(
+            src_cell,
+            target_cell,
+            loc,
+            receptor,
+            weight,
+            delay,
+            lamtha,
+        )
 
     if add_erp_drives:
         # This new flag is an attempt to simplify and canonize the ERP drives in the
