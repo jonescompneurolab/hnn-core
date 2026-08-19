@@ -185,7 +185,7 @@ def neymotin_2020_model(
     legacy_mode=False,
     mesh_shape=(10, 10),
     add_erp_drives=False,
-    use_data_frame=False,
+    use_dataframe=False,
 ):
     """Instantiate the network model described in Neymotin et al. 2020
 
@@ -196,7 +196,7 @@ def neymotin_2020_model(
         reproduce the default ERP simulation behavior. This is the recommended way to
         add default ERP drives. Incompatible with arguments ``add_drives_from_params``,
         ``params``, and ``legacy_mode``.
-    use_data_frame : True | False | Dataframe | Path of a string containing path
+    use_dataframe : True | False | Dataframe | Path of a string containing path
         If False(default) ,used connectivity list to place synapses
         If True , uses dataframe object to place the synapses.
         Also , users can also input a custom dataframe or path storing dataframe./
@@ -266,8 +266,8 @@ def neymotin_2020_model(
         params = read_params(params)
     # If the user has provided params as a dict, then we don't need to load it from
     # file, and its correctness will be checked later inside the `Network` initializer.
-    if isinstance(use_data_frame, str):
-        use_data_frame = pd.read_pickle(use_data_frame)# we need to validate this 
+    if isinstance(use_dataframe, str):
+        use_dataframe = pd.read_pickle(use_dataframe)# we need to validate this 
         #validate_data_frame()
             
     # Define cell types for Jones 2009 model
@@ -316,14 +316,14 @@ def neymotin_2020_model(
         mesh_shape=mesh_shape,
         pos_dict=pos_dict,
         cell_types=cell_types,
-        use_data_frame=use_data_frame,
+        use_dataframe=use_dataframe,
     )
     delay = net.delay
 
     # Ensure model_variant and params' cell types match current model
     net._model_variant = _validate_params_for_model(net, params, "neymotin_2020_model")
 
-    if isinstance(use_data_frame,bool) :
+    if isinstance(use_dataframe,bool) :
         # source of synapse is always at soma
 
         # layer2 Pyr -> layer2 Pyr
