@@ -113,13 +113,9 @@ def test_gid_assignment(fix_net_model, request):
 @pytest.mark.incremental
 @pytest.mark.uses_mpi
 class TestParallelBackends:
-    dpls_reduced_mpi = None
-    dpls_reduced_default = None
-    dpls_reduced_joblib = None
 
     def test_run_default(self, fix_net_neymotin_2020, fix_run_simulation):
         """Test consistency between default backend simulation and master"""
-        global dpls_reduced_default
         net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)
         dpls_reduced_default = fix_run_simulation(net, tstop=40, backend=None)
         # test consistency across all parallel backends for multiple trials
@@ -132,8 +128,8 @@ class TestParallelBackends:
 
     def test_run_joblibbackend(self, fix_net_neymotin_2020, fix_run_simulation):
         """Test consistency between joblib backend simulation with master"""
-        global dpls_reduced_default, dpls_reduced_joblib
-
+        net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)
+        dpls_reduced_default = fix_run_simulation(net, tstop=40, backend=None)
         net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)
         dpls_reduced_joblib = fix_run_simulation(
             net, tstop=40, backend="joblib", n_jobs=2
@@ -177,12 +173,13 @@ class TestParallelBackends:
     @requires_psutil
     def test_run_mpibackend(self, fix_net_neymotin_2020, fix_run_simulation):
         """Test running a MPIBackend on reduced model"""
-        global dpls_reduced_default, dpls_reduced_mpi
+        net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)
+        dpls_reduced_default = fix_run_simulation(net, tstop=40, backend=None)
         net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)
         # Use all available cores
         dpls_reduced_mpi = fix_run_simulation(net, tstop=40, backend="mpi")
         for trial_idx in range(len(dpls_reduced_default)):
-            # account for rounding error incured during MPI parallelization
+            # Account for rounding error incurred during MPI parallelization
             assert_allclose(
                 dpls_reduced_default[trial_idx].data["agg"],
                 dpls_reduced_mpi[trial_idx].data["agg"],
@@ -578,8 +575,9 @@ def test_compare_duecker_model_output(backend):
     # will determine where the output files are saved, so make sure to run the script
     # from the "top-level" repository directory (i.e. the one that contains the
     # `setup.py` file).
-    dpl_old = loadtxt("dipole_duecker_output_old.txt")
-    cell_response_old = read_spikes("spikes_duecker_output_old.txt")
+    reference_dir = Path(__file__).resolve().parents[2]
+    dpl_old = loadtxt(reference_dir / "dipole_duecker_output_old.txt")
+    cell_response_old = read_spikes(reference_dir / "spikes_duecker_output_old.txt")
 
     # Compare our dipole data EXACTLY (single-float precision)
     # ----------------------------------------------------------------------------------
