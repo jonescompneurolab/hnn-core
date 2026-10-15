@@ -318,6 +318,27 @@ def test_read_configuration_json(fix_net_neymotin_2020, fix_load_featureful_tmp_
     """Read-in of a hierarchical JSON Network file"""
     net_call, _ = fix_net_neymotin_2020(featureful_reduced_network=True)
     net_load = read_network_configuration(fix_load_featureful_tmp_path)
+    if net_load != net_call:
+        print("\nNetwork mismatch detected!")
+        for name in net_load.cell_types:
+            cell_a = net_load.cell_types[name]["cell_object"]
+            cell_b = net_call.cell_types[name]["cell_object"]
+
+            for section_name in cell_a.sections:
+                sec_a = cell_a.sections[section_name]
+                sec_b = cell_b.sections.get(section_name)
+
+                if sec_b is None:
+                    print(f"\n{name}.{section_name}: missing from fixture")
+                elif sec_a != sec_b:
+                    print(f"\n{name}.{section_name}:")
+                    for attr in vars(sec_a):
+                        a = getattr(sec_a, attr, None)
+                        b = getattr(sec_b, attr, None)
+                        if a != b:
+                            print(f"  {attr}:")
+                            print(f"    Loaded JSON: {a!r}")
+                            print(f"    Fixture:    {b!r}")
     assert net_call == net_load
 
     # Read without drives
@@ -350,6 +371,8 @@ def test_read_configuration_json(fix_net_neymotin_2020, fix_load_featureful_tmp_
     net_no_bias = read_network_configuration(
         fix_load_featureful_tmp_path, read_external_biases=False
     )
+
+    
     assert len(net_no_bias.external_biases) == 0
     assert len(net_no_bias.external_drives) > 0
 
