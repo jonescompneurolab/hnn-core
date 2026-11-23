@@ -559,9 +559,12 @@ class Network:
 
         else:
             # Default behavior - create standard network
+            from .network_models import default_cell_metadata
+
             cell_types_default = {
                 "L2_basket": {
                     "cell_object": basket(cell_name="L2_basket"),
+<<<<<<< HEAD
                     "cell_metadata": {
                         "morpho_type": "basket",
                         "electro_type": "inhibitory",
@@ -611,6 +614,21 @@ class Network:
                         "color": "b",
                         "marker": "^",
                     },
+=======
+                    "cell_metadata": deepcopy(default_cell_metadata["L2_basket"]),
+                },
+                "L2_pyramidal": {
+                    "cell_object": pyramidal(cell_name="L2_pyramidal"),
+                    "cell_metadata": deepcopy(default_cell_metadata["L2_pyramidal"]),
+                },
+                "L5_basket": {
+                    "cell_object": basket(cell_name="L5_basket"),
+                    "cell_metadata": deepcopy(default_cell_metadata["L5_basket"]),
+                },
+                "L5_pyramidal": {
+                    "cell_object": pyramidal(cell_name="L5_pyramidal"),
+                    "cell_metadata": deepcopy(default_cell_metadata["L5_pyramidal"]),
+>>>>>>> ff5c6083 ([MRG] Viz meta hardcode (#1269))
                 },
             }
 

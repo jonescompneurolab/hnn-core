@@ -24,6 +24,27 @@ from scipy.signal import decimate, periodogram
 from .externals.mne import tfr_array_morlet, _validate_type
 
 
+def _get_cell_colors_from_metadata(cell_types_dict):
+    """Get color and marker mappings from cell_metadata.
+
+    Parameters
+    ----------
+    cell_types_dict : dict
+
+    Returns
+    -------
+    colors : dict
+    markers : dict
+    """
+    colors = dict()
+    markers = dict()
+    for cell_name in sorted(cell_types_dict.keys()):
+        meta = cell_types_dict[cell_name].get("cell_metadata", {})
+        colors[cell_name] = meta.get("color", "k")
+        markers[cell_name] = meta.get("marker", "o")
+    return colors, markers
+
+
 def _lighten_color(color, amount=0.5):
     try:
         c = matplotlib.colors.cnames[color]
@@ -487,7 +508,11 @@ def plot_spikes_hist(
     spike_types_mask = {
         s_type: np.isin(spike_types_data, s_type) for s_type in unique_types
     }
-    cell_types = cell_response._cell_type_names
+    # fetching the cell types
+    from .network_models import default_cell_metadata
+
+    known_cell_types = set(default_cell_metadata.keys())
+    cell_types = sorted([ct for ct in unique_types if ct in known_cell_types])
     input_types = np.setdiff1d(unique_types, cell_types)
 
     if isinstance(spike_types, str):
@@ -552,6 +577,12 @@ def plot_spikes_hist(
         spike_label: list() for spike_label in np.unique(list(spike_labels.values()))
     }
     spike_color = dict()  # Store colors specified for each spike_label
+    # NOTE: Currently, since `CellResponse` only contains the "type" (aka drive name or
+    # cell name) of what produced each spike, but not whether that drive was proximal or
+    # distal, there is currently no way to apply the coloring of
+    # `hnn_core.network_models.default_drive_colors` to the spikes in this plot. If
+    # `CellResponse` is ever guaranteed access to the `Network` information in the
+    # future, then this will be fixable.
     for spike_type, spike_label in spike_labels.items():
         if spike_label not in spike_color:
             if isinstance(color, dict):
@@ -563,6 +594,9 @@ def plot_spikes_hist(
                     color[spike_label], str, "Dictionary values of color", "str"
                 )
                 spike_color[spike_label] = color[spike_label]
+            elif spike_label in default_cell_metadata.keys():
+                # Overwrite spike colors if the spikes come from true cells
+                spike_color[spike_label] = default_cell_metadata[spike_label]["color"]
             else:
                 spike_color[spike_label] = next(color_cycle)
         spike_type_times[spike_label].extend(spike_times[spike_types_mask[spike_type]])
@@ -713,7 +747,17 @@ def plot_spikes_raster(
                 f"Got {cell_types}"
             )
     else:
-        cell_types = cell_response._cell_type_names
+        from .network_models import default_cell_metadata
+
+        known_cell_types = set(default_cell_metadata.keys())
+        cell_types = sorted([ct for ct in unique_spike_types if ct in known_cell_types])
+        if not cell_types:
+            cell_types = sorted(list(known_cell_types))
+
+    # default colors from cell metadata
+    from .network_models import default_cell_metadata as _meta
+
+    cell_colors = {cell: _meta.get(cell, {}).get("color", "k") for cell in cell_types}
 
     cell_types_metadata = getattr(cell_response, "_cell_types_metadata", None)
     # validate colors argument
@@ -937,34 +981,19 @@ def plot_cells(net, ax=None, show=True, colors=None, markers=None):
             f"Expected 'ax' to be an instance of Axes3D, but got {type(ax).__name__}"
         )
 
-    morpho_marker_map = {"pyramidal": "^", "basket": "x", "interneuron": "o"}
-    color_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    # colors and markers from cell metadata
+    if net.cell_types:
+        colors, markers = _get_cell_colors_from_metadata(net.cell_types)
+    else:
+        colors = dict()
+        markers = dict()
 
-    for c, cell_type in enumerate(net.cell_types):
+    for cell_type in sorted(net.cell_types.keys()):
         x = [pos[0] for pos in net.pos_dict[cell_type]]
         y = [pos[1] for pos in net.pos_dict[cell_type]]
         z = [pos[2] for pos in net.pos_dict[cell_type]]
-
-        if colors:
-            color = colors.get(cell_type, color_cycle[c % len(color_cycle)])
-        else:
-            color = net.cell_types[cell_type]["cell_metadata"].get(
-                "color", color_cycle[c % len(color_cycle)]
-            )
-
-        morpho_type = net.cell_types[cell_type]["cell_metadata"].get(
-            "morpho_type", None
-        )
-        if morpho_type:
-            alt_marker = morpho_marker_map[morpho_type]
-        else:
-            alt_marker = "o"
-
-        if markers:
-            marker = markers.get(cell_type, alt_marker)
-        else:
-            marker = alt_marker
-
+        color = colors.get(cell_type, "k")
+        marker = markers.get(cell_type, "o")
         ax.scatter(x, y, z, c=color, s=50, marker=marker, label=cell_type)
 
     if net.rec_arrays:
