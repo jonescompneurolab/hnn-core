@@ -353,16 +353,27 @@ def get_L2Pyrhuman_params():
         "L2Pyr_ampa_tau2": 5.0,
         "L2Pyr_ampa_mechname": "Exp2Syn",
         "L2Pyr_nmda_e": 0.0,
+<<<<<<< HEAD
         "L2Pyr_nmda_mechname": "NMDA_gao",
+=======
+        "L2Pyr_nmda_mechname": "NMDA_gao2021",
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         "L2Pyr_gabaa_e": -80.0,
         "L2Pyr_gabaa_tau1": 0.5,
         "L2Pyr_gabaa_tau2": 5.0,
         "L2Pyr_gabaa_mechname": "Exp2Syn",
         "L2Pyr_gabaa_slow_e": -80.0,
+<<<<<<< HEAD
         "L2Pyr_gabaa_slow_tau1": 0.5,
         "L2Pyr_gabaa_slow_tau2": 5.0,
         "L2Pyr_gabaa_slow_mechname": "Exp2Syn",
         "L2Pyr_gabab_mechname": "gabab_destexhe",
+=======
+        "L2Pyr_gabaa_slow_tau1": 1.5,
+        "L2Pyr_gabaa_slow_tau2": 20.0,
+        "L2Pyr_gabaa_slow_mechname": "Exp2Syn",
+        "L2Pyr_gabab_mechname": "gabab_neymotin2016",
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         # Biophysics soma
         "L2Pyr_soma_gbar_NaTs2_t_32d_hay2011": 2.448,
         "L2Pyr_soma_gbar_SKv3_1_hay2011": 1.0394999999999999,
@@ -433,7 +444,11 @@ def get_L5PyrET_params():
         "L5Pyr_ampa_tau2": 5.0,
         "L5Pyr_ampa_mechname": "Exp2Syn",
         "L5Pyr_nmda_e": 0.0,
+<<<<<<< HEAD
         "L5Pyr_nmda_mechname": "NMDA_gao",
+=======
+        "L5Pyr_nmda_mechname": "NMDA_gao2021",
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         "L5Pyr_gabaa_e": -80.0,
         "L5Pyr_gabaa_tau1": 0.5,
         "L5Pyr_gabaa_tau2": 5.0,
@@ -442,7 +457,11 @@ def get_L5PyrET_params():
         "L5Pyr_gabaa_slow_tau1": 1.5,
         "L5Pyr_gabaa_slow_tau2": 20.0,
         "L5Pyr_gabaa_slow_mechname": "Exp2Syn",
+<<<<<<< HEAD
         "L5Pyr_gabab_mechname": "gabab_destexhe",
+=======
+        "L5Pyr_gabab_mechname": "gabab_neymotin2016",
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         # Biophysics soma
         "L5Pyr_soma_gbar_NaTs2_t_hay2011": 1.53,
         "L5Pyr_soma_gbar_SKv3_1_hay2011": 0.3465,
@@ -501,10 +520,18 @@ def get_Int_params():
         "Int_ampa_tau2": 2.5,
         "Int_ampa_mechname": "Exp2Syn",
         "Int_nmda_e": 0.0,
+<<<<<<< HEAD
         "Int_nmda_mechname": "NMDA_gao",
+=======
+        "Int_nmda_mechname": "NMDA_gao2021",
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         "Int_gabaa_e": -80.0,
         "Int_gabaa_tau1": 0.5,
         "Int_gabaa_tau2": 5.0,
         "Int_gabaa_mechname": "Exp2Syn",
+<<<<<<< HEAD
         "Int_gabab_mechname": "gabab_destexhe",
+=======
+        "Int_gabab_mechname": "gabab_neymotin2016",
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     }

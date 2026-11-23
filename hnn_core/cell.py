@@ -430,7 +430,6 @@ class Cell:
             [
                 "build",
                 "copy",
-                "create_tonic_bias",
                 "define_shape",
                 "distance_section",
                 "gid",
@@ -758,7 +757,11 @@ class Cell:
             dpp.ztan = seg_lens_z[-1]
         self.dipole = h.Vector().record(self.dpl_ref)
 
+<<<<<<< HEAD
     def create_tonic_bias(
+=======
+    def _create_tonic_bias(
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         self, amplitude, t0, tstop, section="soma", loc=0.5, gid=None
     ):
         """Create tonic bias at defined section.
@@ -904,7 +907,7 @@ class Cell:
                 # This tries to obtain the synapse object as if it is an attribute of
                 # the HOC interpreter as a whole, which all valid synapse mechanisms
                 # should be. In other words, if you have compiled a synapse mechanism
-                # called e.g. 'NMDA_gao', then `h.NMDA_gao` should exist.
+                # called e.g. 'NMDA_gao2021', then `h.NMDA_gao2021` should exist.
                 synapse_class = getattr(h, kwargs["mechname"])
             except AttributeError:
                 raise ValueError(

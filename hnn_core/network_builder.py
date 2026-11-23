@@ -62,9 +62,19 @@ def _simulate_single_trial(net, tstop, dt, trial_idx):
     # sets the default max solver step in ms (purposefully large)
     _PC.set_maxstep(10)
 
+<<<<<<< HEAD
     # initialize cells to -65 mV, after all the NetCon
     # delays have been specified
     h.finitialize()  # the initial membrane potential seems to be different for each cell, this does not seem to be the same as h.finitialize(-65)
+=======
+    # If you pass an argument such as `h.finitialize(-65)` DOES change the membrane
+    # potential for all cells. If you do NOT pass an argument, then each cell type
+    # retains its initial membrane potential from `cells_default.py`. Note that LLM
+    # reading of NEURON documentation is unclear about this.
+    #
+    # This is done after all the NetCon delays have been specified
+    h.finitialize()
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     def simulation_time():
         if net._verbose:
@@ -483,6 +493,7 @@ class NetworkBuilder(object):
                         continue
 
                     bias_params = self.net.external_biases[bias][src_type]
+<<<<<<< HEAD
                     target_gids = bias_params["gid"]
 
                     # make sure that GID for this bias is the right one
@@ -517,6 +528,18 @@ class NetworkBuilder(object):
                         cell.create_tonic_bias(**bias_params)
 
                         # KD: need to come up with a test to make sure that there is an error if users define gids that are not in cell type range.
+=======
+                    # Note that bias_params["gid"] is a list of gids that need a tonic
+                    # bias connection, not a single gid. This hails from the 'gid'
+                    # argument of `Network.add_tonic_bias`. Also note that 'gid' in this
+                    # case is only used for detection of whether or not we need to
+                    # create a bias for this gid. The actual 'gid' is not used inside
+                    # cell._create_tonic_bias, but it is passed as a keyword argument to
+                    # be concise.
+                    if gid in bias_params["gid"]:
+                        cell._create_tonic_bias(**bias_params)
+
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
                 cell.record(record_vsec, record_isec, record_ca)
 
                 # this call could belong in init of a _Cell (with threshold)?

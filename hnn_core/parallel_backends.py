@@ -15,6 +15,8 @@ from subprocess import Popen, PIPE, TimeoutExpired
 from queue import Queue, Empty
 from threading import Thread, Event
 from pathlib import Path
+import warnings
+
 from typing import Union
 
 from .cell_response import CellResponse
@@ -41,13 +43,21 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, bsl_cor="jones"):
     dpls = list()
 
     # create CellResponse object with metadata
+<<<<<<< HEAD
     cell_types_metadata = {
+=======
+    cell_type_metadata = {
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         name: entry["cell_metadata"] for name, entry in net.cell_types.items()
     }
     cell_type_names = list(net.cell_types.keys())
     cell_response = CellResponse(
         cell_type_names=cell_type_names,
+<<<<<<< HEAD
         cell_types_metadata=cell_types_metadata,
+=======
+        cell_type_metadata=cell_type_metadata,
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         times=sim_data[0]["times"],
     )
     net.cell_response = cell_response
@@ -55,6 +65,7 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, bsl_cor="jones"):
     for idx in range(n_trials):
         # cell response
 
+<<<<<<< HEAD
         # The below sorts our spike times as a whole, while keeping each spike's GID
         # arranged properly. Read the below from the "inside out"
         #
@@ -78,6 +89,14 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, bsl_cor="jones"):
             )
         else:
             spike_times_sorted, spike_gids_sorted = [], []
+=======
+        spike_times_sorted = []
+        spike_gids_sorted = []
+        pairs = sorted(zip(sim_data[idx]["spike_times"], sim_data[idx]["spike_gids"]))
+        for spike_time, spike_gid in pairs:
+            spike_times_sorted.append(spike_time)
+            spike_gids_sorted.append(spike_gid)
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         net.cell_response._spike_times.append(spike_times_sorted)
         net.cell_response._spike_gids.append(spike_gids_sorted)
@@ -97,6 +116,7 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, bsl_cor="jones"):
 
         N_pyr_x = net._N_pyr_x
         N_pyr_y = net._N_pyr_y
+<<<<<<< HEAD
         if bsl_cor == "jones":
             if net._verbose:
                 print("Applying Jones baseline correction", flush=True)
@@ -104,11 +124,35 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, bsl_cor="jones"):
 
         dpl._convert_fAm_to_nAm()  # always applied, cf. #264
 
+=======
+        if bsl_cor == "neymotin" or bsl_cor == "jones":
+            if net._verbose:
+                print("Applying Neymotin baseline correction", flush=True)
+            dpl._baseline_renormalize(N_pyr_x, N_pyr_y)  # XXX cf. #270
+
+            if bsl_cor == "jones":
+                warnings.warn(
+                    "bsl_cor='jones' deprecated as the model has been renamed to neymotin_2020_model."
+                    "Please use bsl_cor='neymotin'.",
+                    DeprecationWarning,
+                )
+
+        dpl._convert_fAm_to_nAm()  # always applied, cf. #264
+
+        # The Duecker baseline correction was made after already converting from fAm to
+        # nAm.
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         if bsl_cor == "duecker":
             if net._verbose:
                 print("Applying Duecker model baseline correction", flush=True)
             dpl._baseline_renormalize_dueckerET()
 
+<<<<<<< HEAD
+=======
+        if bsl_cor == "none":
+            print("No baseline correction applied.", flush=True)
+
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         if postproc:
             window_len = net._params["dipole_smooth_win"]  # specified in ms
             fctr = net._params["dipole_scalefctr"]
@@ -681,9 +725,16 @@ class JoblibBackend(object):
             The integration time step of h.CVode (ms)
         postproc : bool
             If False, no postprocessing applied to the dipole
+<<<<<<< HEAD
         bsl_cor : str
             The baseline correction method to use. Options are 'calcium' and
             'jones'.
+=======
+        bsl_cor : {"jones", "duecker"}, default="jones"
+            Baseline correction method. For neymotin_2020_model and law_2021_model, use
+            method 'jones' (manual correction). For duecker_ET_model, use method
+            'duecker'.
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         Returns
         -------
@@ -1093,9 +1144,16 @@ class MPIBackend(object):
             Number of trials to simulate.
         postproc : bool
             If False, no postprocessing applied to the dipole
+<<<<<<< HEAD
         bsl_cor : str
             The baseline correction method to use. Options are 'mean' and
             'jones'.
+=======
+        bsl_cor : {"jones", "duecker"}, default="jones"
+            Baseline correction method. For neymotin_2020_model and law_2021_model, use
+            method 'jones' (manual correction). For duecker_ET_model, use method
+            'duecker'.
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         Returns
         -------

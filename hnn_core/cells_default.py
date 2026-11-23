@@ -79,9 +79,9 @@ def _get_dends(
       value, e.g. `h.finitialize(-65)`.
     - The 'v0' (initial voltage) parameter is handled separately from other properties
       as it is a newer addition not found in legacy parameter files.
-    - In the (Jones et al., 2009) model, this is used to construct both apical and basal
-      dendrite sections. In the newer (Duecker 2025) model, this is only used for the
-      apical dendrite sections.
+    - In the (Neymotin et al., 2020) model, this is used to construct both apical and
+      basal dendrite sections. In the newer Duecker model, this is only used for the
+      apical dendrite sections (excluding apical_oblique).
     """
     prop_names = ["L", "diam", "Ra", "cm"]
     sections = dict()
@@ -160,6 +160,7 @@ def _get_pyr_soma(params, cell_type, v_init=-65):
     )
 
 
+<<<<<<< HEAD
 # In the new model, the basal dendrites are differently tuned from the apical dendrites.
 def _get_basal(params, cell_type, section_names, v_init={"all": -65}):
     """Convert a flat dictionary to a nested dictionary.
@@ -169,6 +170,56 @@ def _get_basal(params, cell_type, section_names, v_init={"all": -65}):
 
     sections : dict
         Dictionary of sections. Keys are section names
+=======
+def _get_basal(params, cell_type, section_names, v_init={"all": -65}):
+    """Create Duecker-only basal and apical_oblique dendritic Section objects.
+
+    Extracts geometric and electrical properties (length, diameter, axial resistance,
+    membrane capacitance) from a flat parameter dictionary, takes initial membrane
+    voltage from an argument, and constructs Section objects for each basal dendritic
+    compartment. Handles parameter key name transformations (e.g., 'apical_oblique' ->
+    'apicaloblique') required for lookup in the parameter dictionary.
+
+    *Importantly*, "Section objects" in this context are objects of the class
+    `hnn_core/cell.py::Section`, NOT the "true" NEURON sections. The "true" NEURON
+    sections are only created later, immediately before a simulation is run, using
+    `NetworkBuilder._build`.
+
+    Parameters
+    ----------
+    params : dict
+        Flat dictionary containing cell parameters with keys formatted as
+        '{cell_type}_{section}_{property}' (e.g., 'L5Pyr_apicaltrunk_L'). 'Ra' and 'cm'
+        use "dend" as the middle component rather than specific section names. This
+        'params' dictionary is expected to be constructed using
+        functions like `params_default.py::get_L2Pyr_params_default`.
+    cell_type : {'L2Pyr', 'L5Pyr'}
+        Cell type identifier used as prefix in parameter key lookups.
+    section_names : list of str
+        Names of dendritic sections to create (e.g., ["basal_1", "basal_2", "basal_3",
+        "apical_oblique"]). Underscores are removed for parameter lookups except for
+        'Ra' and 'cm'.
+    v_init : dict, default={"all": -65}
+        Initial membrane potential in mV. If dict contains single key "all", that value
+        is applied to all sections. Otherwise, keys must match 'section_names' for
+        section-specific initialization.
+
+    Returns
+    -------
+    sections : dict
+        Dictionary mapping section names (str) to Section objects with attributes 'L',
+        'diam', 'Ra', and 'cm' set from 'params', and 'v0' set from argument.
+
+    Notes
+    -----
+    - KD: This function is where the initial voltages for the dendritic sections are
+      set; these voltages are not overridden by `h.finitialize` unless called with a
+      value, e.g. `h.finitialize(-65)`.
+    - The 'v0' (initial voltage) parameter is handled separately from other properties
+      as it is a newer addition not found in legacy parameter files.
+    - This is not used in the (Neymotin et al., 2020) model. In the newer Duecker model,
+      this is only used for the basal dendrite and "apical_oblique" dendrite sections.
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     """
     prop_names = ["L", "diam", "Ra", "cm"]
     sections = dict()
@@ -559,8 +610,17 @@ def _get_basket_soma(v_init=-64.9737):
     )
 
 
+<<<<<<< HEAD
 # values from Chamberland et al 2023
 def _get_interneuron_soma(cell_name, v_init=-69):
+=======
+def _get_interneuron_soma(cell_name, v_init=-69):
+    """Create Duecker-only interneuron soma Sections.
+
+    These values were taken from (Chamberland et al., 2023)
+    https://doi.org/10.1016/j.neuron.2023.01.017
+    """
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     end_pts = [[0, 0, 0], [0, 0, 20.0]]
     return Section(L=20.0, diam=20.0, cm=1, Ra=200.0, end_pts=end_pts, v0=v_init)
 
@@ -571,7 +631,7 @@ def _get_syn_props(p_all, cell_type, syn_types=["ampa", "nmda", "gabaa", "gabab"
     When parameters in `p_all` are provided for a "syn_type" (of the set {ampa, nmda,
     gabaa, gabab}), and no "syn_type_mechname" key is present in p_all, then this will
     *always* return the default synapse mechanism of "Exp2Syn". In order to use a custom
-    "mechanism" (such as "NMDA_gao" or "gabab_destexhe"), the incoming parameters in
+    "mechanism" (such as "NMDA_gao2021" or "gabab_neymotin2016"), the incoming parameters in
     `p_all` should include a key of the form `f"{cell_type}_{syn_type}_mechname"` with
     the value being the name of the custom mechanism.
 
@@ -868,7 +928,11 @@ def pyramidal_ca(cell_name, pos, override_params=None, gid=None):
 
 
 def pyramidal_humanL5ET(cell_name, pos=(0, 0, 0), gid=None):
+<<<<<<< HEAD
     """Create a Cell object of a human L5Pyr pyramidal neuron (developed for duecker_ET_model).
+=======
+    """Create a Cell object of a human extra-telencephalic-projecting L5Pyr pyramidal neuron (developed for duecker_ET_model).
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     Parameters
     ----------
@@ -973,7 +1037,11 @@ def pyramidal_humanL5ET(cell_name, pos=(0, 0, 0), gid=None):
         "basal_2": -71.75791098784391,
         "basal_3": -71.75791098784391,
         "apical_oblique": -71.51514840992614,
+<<<<<<< HEAD
         "soma": -71.54401603093514
+=======
+        "soma": -71.54401603093514,
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     }
 
     sections_apcl = _get_dends(
@@ -1068,8 +1136,15 @@ def pyramidal_humanL5ET(cell_name, pos=(0, 0, 0), gid=None):
 
         if sec_name == "soma":
             section.syns = ["gabaa", "gabab"]
+<<<<<<< HEAD
         else:
             section.syns = ["ampa", "nmda", "gabaa_slow", "gabab"]
+=======
+        elif sec_name == "apical_2":
+            section.syns = ["ampa", "nmda", "gabaa_slow", "gabab"]
+        else:
+            section.syns = ["ampa", "nmda", "gabaa", "gabab"]
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         section.mechs = p_mech[sec_name]
 
@@ -1096,7 +1171,11 @@ def pyramidal_humanL5ET(cell_name, pos=(0, 0, 0), gid=None):
 
 
 def pyramidal_humanL23(cell_name, pos=(0, 0, 0), gid=None):
+<<<<<<< HEAD
     """Create a Cell object of a human L52/3 pyramidal neuron (developed for duecker_ET_model).
+=======
+    """Create a Cell object of a human L2/3 pyramidal neuron (developed for duecker_ET_model).
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     Parameters
     ----------
@@ -1188,7 +1267,11 @@ def pyramidal_humanL23(cell_name, pos=(0, 0, 0), gid=None):
         "apical_tuft": -73.0318451642059,
         "basal_1": -73.51253755658675,
         "basal_2": -73.53697581734804,
+<<<<<<< HEAD
         "basal_3": -73.53697581734804
+=======
+        "basal_3": -73.53697581734804,
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     }
 
     sections = _get_dends(p_all, "L2Pyr", section_names, v_init=v_init)
@@ -1264,7 +1347,11 @@ def pyramidal_humanL23(cell_name, pos=(0, 0, 0), gid=None):
         if sec_name == "soma":
             section.syns = ["gabaa", "gabab"]
         else:
+<<<<<<< HEAD
             section.syns = ["ampa", "nmda", "gabaa_slow", "gabab"]
+=======
+            section.syns = ["ampa", "nmda", "gabaa", "gabab"]
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         section.mechs = p_mech[sec_name]
 
@@ -1274,7 +1361,11 @@ def pyramidal_humanL23(cell_name, pos=(0, 0, 0), gid=None):
     }
 
     synapses = _get_syn_props(
+<<<<<<< HEAD
         p_all, "L2Pyr", syn_types=["ampa", "nmda", "gabaa", "gabab", "gabaa_slow"]
+=======
+        p_all, "L2Pyr", syn_types=["ampa", "nmda", "gabaa", "gabab"]
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     )
 
     cell = Cell(
@@ -1292,6 +1383,10 @@ def pyramidal_humanL23(cell_name, pos=(0, 0, 0), gid=None):
 
 def human_gen_interneuron(cell_name, pos=(0, 0, 0), layer=2, gid=None):
     """Create a Cell object of a "human generic interneuron" tuned to dynamics of aspiny human cells.
+<<<<<<< HEAD
+=======
+
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     Stands in for both Parvalbumin+ and Somatostatin+ cells in duecker_ET_model.
 
     Parameters

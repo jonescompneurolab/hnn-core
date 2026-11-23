@@ -455,9 +455,14 @@ def test_mpi_failure(run_hnn_core_fixture):
 
 @pytest.mark.uses_mpi
 @pytest.mark.duecker
+<<<<<<< HEAD
 # DEBUG, currently only uses MPI
 # @pytest.mark.parametrize("backend", ["mpi", "joblib"])
 def test_compare_duecker_model_output():
+=======
+@pytest.mark.parametrize("backend", ["mpi", "joblib"])
+def test_compare_duecker_model_output(backend):
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     """Test that the Duecker model dipole output does not change"""
 
     from script_duecker_simulate_save import rerun_and_save_duecker_model
@@ -466,7 +471,11 @@ def test_compare_duecker_model_output():
     # ----------------------------------------------------------------------------------
     # This creates two new files, `dipole_duecker_output_new.txt` and
     # `spikes_duecker_output_new.txt` in the local directory..
+<<<<<<< HEAD
     rerun_and_save_duecker_model(suffix="new")
+=======
+    rerun_and_save_duecker_model(suffix="new", backend=backend)
+>>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     dpl_new_reloaded = loadtxt("dipole_duecker_output_new.txt")
     cell_response_new_reloaded = read_spikes("spikes_duecker_output_new.txt")
