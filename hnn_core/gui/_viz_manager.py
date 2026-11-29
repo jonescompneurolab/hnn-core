@@ -31,7 +31,12 @@ from hnn_core.network_models import default_drive_colors
 
 # TODO AES: Temporarily removing drive dipole errors until bugs fixed
 # from hnn_core.viz import _add_arrows_to_dipole, plot_dipole, plot_tfr_morlet
-from hnn_core.viz import plot_dipole, plot_tfr_morlet
+from hnn_core.viz import (
+    _get_drive_arrows,
+    _rescale_drive_arrows,
+    plot_dipole,
+    plot_tfr_morlet,
+)
 from hnn_core.gui._data_store import data_store
 from enum import Enum
 
@@ -1193,10 +1198,55 @@ def _postprocess_template(template_name, fig, idx, use_ipympl=True, widgets=None
         return
 
     if template_name == "Dipole Layers (3x1)":
-        # Make the L2, L5, and aggregate plots use the same y-range
-        y_lims_list = [ax.get_ylim() for ax in fig.axes]
-        y_lims = (np.min(y_lims_list), np.max(y_lims_list))
-        [ax.set_ylim(y_lims) for ax in fig.axes]
+        # Unify y-range across L2, L5, and aggregate plots using unpadded baselines
+        base_ylims = []
+        for ax in fig.axes:
+            has_valid_data = (
+                ax.has_data()
+                and np.isfinite(ax.dataLim.ymin)
+                and np.isfinite(ax.dataLim.ymax)
+            )
+            if hasattr(ax, "_hnn_base_ylim"):
+                ymin, ymax = ax._hnn_base_ylim
+                if has_valid_data:
+                    ymin = min(ymin, ax.dataLim.ymin)
+                    ymax = max(ymax, ax.dataLim.ymax)
+                base_ylims.append((ymin, ymax))
+            elif has_valid_data:
+                base_ylims.append((ax.dataLim.ymin, ax.dataLim.ymax))
+            else:
+                base_ylims.append(ax.get_ylim())
+
+        global_base_ymin = min(b[0] for b in base_ylims)
+        global_base_ymax = max(b[1] for b in base_ylims)
+        global_base_span = global_base_ymax - global_base_ymin
+        if global_base_span == 0:
+            global_base_span = 1.0
+
+        all_arrows = [ann for ax in fig.axes for ann in _get_drive_arrows(ax)]
+
+        if not all_arrows:
+            shared_y_lims = (global_base_ymin, global_base_ymax)
+            for ax in fig.axes:
+                ax.set_ylim(shared_y_lims)
+                if hasattr(ax, "_hnn_base_ylim"):
+                    ax._hnn_base_ylim = shared_y_lims
+        else:
+            has_proximal = any(ann.xy[1] >= ann.xyann[1] for ann in all_arrows)
+            has_distal = any(ann.xy[1] < ann.xyann[1] for ann in all_arrows)
+            arrow_length_y = 0.127 * global_base_span * 1.75
+            shared_ymin_plot = global_base_ymin - (
+                arrow_length_y if has_proximal else 0.0
+            )
+            shared_ymax_plot = global_base_ymax + (
+                arrow_length_y if has_distal else 0.0
+            )
+            shared_plot_lims = (shared_ymin_plot, shared_ymax_plot)
+            shared_base_lims = (global_base_ymin, global_base_ymax)
+
+            for ax in fig.axes:
+                ax.set_ylim(shared_plot_lims)
+                _rescale_drive_arrows(ax, shared_plot_lims, base_ylim=shared_base_lims)
 
     # Re-render
     if not use_ipympl:
