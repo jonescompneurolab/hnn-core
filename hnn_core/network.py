@@ -2611,6 +2611,101 @@ class Network:
                 connectivity.append(conn)
         self.connectivity = connectivity
 
+    def remove_connection(
+        self, conn_idx=None, *, src_gids=None, target_gids=None, loc=None, receptor=None
+    ):
+        """Remove one or more connections from Network.connectivity.
+
+        Connections can be selected either by their index in
+        ``Network.connectivity`` or by the same search parameters accepted by
+        :func:`~hnn_core.network.pick_connection`, but not both.
+
+        Parameters
+        ----------
+        conn_idx : int | list of int | None
+            Index (or indices) of the connection(s) to remove from
+            ``Network.connectivity``. Negative indices are not allowed.
+        src_gids : str | int | range | list of int | None
+            Identifier for source cells of the connections to remove. See
+            :func:`~hnn_core.network.pick_connection`.
+        target_gids : str | int | range | list of int | None
+            Identifier for target cells of the connections to remove. See
+            :func:`~hnn_core.network.pick_connection`.
+        loc : str | list of str | None
+            Location of the synapse on the target cell of the connections to
+            remove. See :func:`~hnn_core.network.pick_connection`.
+        receptor : str | list of str | None
+            Synaptic receptor of the connections to remove. See
+            :func:`~hnn_core.network.pick_connection`.
+
+        Returns
+        -------
+        removed : list of dict
+            The connections that were removed, in their original order.
+
+        Notes
+        -----
+        Removing a connection only changes ``Network.connectivity``. It does
+        not remove any cells or drives, nor change any GIDs. Use
+        :meth:`~hnn_core.Network.clear_drives` to remove external drives.
+
+        Because removing connections shifts the indices of later connections,
+        indices obtained from :func:`~hnn_core.network.pick_connection` before
+        a removal should not be reused afterwards.
+        """
+        pick_kwargs = dict(
+            src_gids=src_gids, target_gids=target_gids, loc=loc, receptor=receptor
+        )
+        use_pick = any(value is not None for value in pick_kwargs.values())
+
+        if conn_idx is not None and use_pick:
+            raise ValueError(
+                "conn_idx cannot be combined with src_gids, target_gids, loc, "
+                "or receptor. Pass either conn_idx or search parameters."
+            )
+        if conn_idx is None and not use_pick:
+            raise ValueError(
+                "No connections specified. Pass conn_idx or at least one of "
+                "src_gids, target_gids, loc, or receptor. To remove all "
+                "connections between cells, use Network.clear_connectivity()."
+            )
+
+        if use_pick:
+            conn_indices = pick_connection(self, **pick_kwargs)
+            if len(conn_indices) == 0:
+                warnings.warn(
+                    "No connections matched the search parameters; "
+                    "Network.connectivity was not changed.",
+                    UserWarning,
+                )
+                return list()
+        else:
+            if isinstance(conn_idx, (list, tuple, range)):
+                conn_indices = list(conn_idx)
+            else:
+                conn_indices = [conn_idx]
+            n_conns = len(self.connectivity)
+            for idx in conn_indices:
+                # bool is a subclass of int, but is almost certainly a mistake
+                if isinstance(idx, bool) or not isinstance(idx, (int, np.integer)):
+                    raise TypeError(
+                        "conn_idx must be an int or list of int, got "
+                        f"{type(idx).__name__}."
+                    )
+                if idx < 0 or idx >= n_conns:
+                    raise IndexError(
+                        f"conn_idx must be between 0 and {n_conns - 1}, got {idx}."
+                    )
+
+        remove_set = set(int(idx) for idx in conn_indices)
+        removed = [
+            conn for idx, conn in enumerate(self.connectivity) if idx in remove_set
+        ]
+        self.connectivity = [
+            conn for idx, conn in enumerate(self.connectivity) if idx not in remove_set
+        ]
+        return removed
+
     def clear_drives(self):
         """Remove all drives defined in Network.connectivity"""
         self.connectivity = [
