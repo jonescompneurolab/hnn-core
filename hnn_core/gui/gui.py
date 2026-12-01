@@ -13,6 +13,7 @@ import sys
 import textwrap
 import urllib.parse
 import urllib.request
+import weakref
 import zipfile
 from copy import deepcopy
 from datetime import datetime
@@ -908,6 +909,11 @@ class HNNGUI:
         self.drive_widgets = list()
         self.drive_boxes = list()
         self.drive_accordion = Accordion()
+        # Drive "Stop time" widgets that track the simulation tstop. A drive or bias
+        # whose tstop is None runs until the end of the simulation, so its widget must
+        # follow `widget_tstop` instead of keeping the value it was created with. See
+        # `_sync_drive_tstops_with_sim_tstop`.
+        self._drive_tstops_following_sim = weakref.WeakSet()
 
         # ==================================================
         # Optimization tab
@@ -1523,6 +1529,7 @@ class HNNGUI:
             (self.widget_opt_tstop, "value"),
             (self.widget_tstop, "value"),
         )
+        self.widget_tstop.observe(self._sync_drive_tstops_with_sim_tstop, "value")
         link(
             (self.widget_opt_dt, "value"),
             (self.widget_dt, "value"),
@@ -2228,6 +2235,7 @@ class HNNGUI:
             drive_tab_var_layout=drive_tab_var_layout,
             drive_tab_var_style=drive_tab_var_style,
         )
+        self._track_drive_tstop(new_drive_widgets, drive_type, prespecified_drive_data)
 
         # Add delete button and assign its call-back function
         delete_button = Button(
@@ -2266,6 +2274,66 @@ class HNNGUI:
             self._drives_out.clear_output()
             with self._drives_out:
                 display(self.drive_accordion)
+
+    def _track_drive_tstop(self, drive_widgets, drive_type, drive_data):
+        """Make a drive's "Stop time" widget follow the simulation tstop if needed.
+
+        In the API, a drive or tonic bias with ``tstop=None`` runs until the end of
+        whatever simulation it is used in. The GUI cannot store ``None`` in a numeric
+        widget, so such a drive's widget is filled in with the simulation tstop at the
+        time the drive is created. Without tracking, that value then goes stale when the
+        simulation tstop is changed, and the GUI simulates a different network than the
+        API does for the same network file (gh-1157).
+
+        The widget follows the simulation tstop as long as its value equals the
+        simulation tstop. Setting it to any other value stops it following, and setting
+        it back to the simulation tstop makes it follow again.
+        """
+        tstop_widget = drive_widgets.get("tstop")
+        if tstop_widget is None:
+            # e.g., evoked drives, which have no stop time
+            return
+
+        drive_data = drive_data if isinstance(drive_data, dict) else dict()
+        if drive_type == "Tonic":
+            # tonic bias data is keyed by cell type, each with its own tstop
+            data_tstops = [
+                cell_bias.get("tstop")
+                for cell_bias in drive_data.values()
+                if isinstance(cell_bias, dict)
+            ]
+            follows_sim = all(tstop is None for tstop in data_tstops)
+        else:
+            follows_sim = drive_data.get("tstop") is None
+
+        if follows_sim:
+            self._drive_tstops_following_sim.add(tstop_widget)
+
+        def _drive_tstop_change_cb(change):
+            if change["new"] == self.widget_tstop.value:
+                self._drive_tstops_following_sim.add(tstop_widget)
+            else:
+                self._drive_tstops_following_sim.discard(tstop_widget)
+
+        tstop_widget.observe(_drive_tstop_change_cb, "value")
+
+    def _sync_drive_tstops_with_sim_tstop(self, change):
+        """Propagate a new simulation tstop to the drive "Stop time" widgets."""
+        sim_tstop = change["new"]
+        # Some drive stop-time widgets are bounded by the simulation tstop at the time
+        # they were created; let them extend to the new simulation tstop. This must
+        # include the Optimization tab copies *before* any value is changed below, since
+        # each copy is two-way synced with its Drives tab widget and would otherwise
+        # clamp the new value and push the clamped value back.
+        for drive in self.drive_widgets + self.opt_drive_widgets:
+            tstop_widget = drive.get("tstop")
+            if tstop_widget is not None and tstop_widget.max < sim_tstop:
+                tstop_widget.max = sim_tstop
+
+        for drive in self.drive_widgets:
+            tstop_widget = drive.get("tstop")
+            if tstop_widget in self._drive_tstops_following_sim:
+                tstop_widget.value = sim_tstop
 
     def update_drive_tab_accordion(self, params):
         net = dict_to_network(params)
