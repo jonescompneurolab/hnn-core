@@ -1,0 +1,6 @@
+﻿hnn_core.read_spikes
+====================
+
+.. currentmodule:: hnn_core
+
+.. autofunction:: read_spikes

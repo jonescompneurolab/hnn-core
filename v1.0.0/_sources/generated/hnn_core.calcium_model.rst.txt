@@ -1,0 +1,6 @@
+﻿hnn_core.calcium_model
+======================
+
+.. currentmodule:: hnn_core
+
+.. autofunction:: calcium_model

@@ -1,0 +1,6 @@
+﻿hnn_core.hnn_io.write_network_configuration
+===========================================
+
+.. currentmodule:: hnn_core.hnn_io
+
+.. autofunction:: write_network_configuration

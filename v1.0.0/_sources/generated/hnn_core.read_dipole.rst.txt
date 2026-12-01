@@ -1,0 +1,6 @@
+﻿hnn_core.read_dipole
+====================
+
+.. currentmodule:: hnn_core
+
+.. autofunction:: read_dipole

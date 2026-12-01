@@ -1,0 +1,9 @@
+﻿hnn_core.Network
+================
+
+.. currentmodule:: hnn_core
+
+.. autoclass:: Network
+   :inherited-members:
+   :special-members: __getitem__, __repr__
+   :members:

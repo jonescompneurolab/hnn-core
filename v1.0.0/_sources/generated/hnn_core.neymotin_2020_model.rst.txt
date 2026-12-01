@@ -1,0 +1,6 @@
+﻿hnn_core.neymotin_2020_model
+============================
+
+.. currentmodule:: hnn_core
+
+.. autofunction:: neymotin_2020_model

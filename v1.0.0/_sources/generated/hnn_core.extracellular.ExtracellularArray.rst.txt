@@ -1,0 +1,9 @@
+﻿hnn_core.extracellular.ExtracellularArray
+=========================================
+
+.. currentmodule:: hnn_core.extracellular
+
+.. autoclass:: ExtracellularArray
+   :inherited-members:
+   :special-members: __getitem__, __repr__
+   :members:

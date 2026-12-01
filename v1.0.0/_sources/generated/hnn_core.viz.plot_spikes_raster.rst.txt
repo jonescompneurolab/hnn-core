@@ -1,0 +1,6 @@
+﻿hnn_core.viz.plot_spikes_raster
+===============================
+
+.. currentmodule:: hnn_core.viz
+
+.. autofunction:: plot_spikes_raster

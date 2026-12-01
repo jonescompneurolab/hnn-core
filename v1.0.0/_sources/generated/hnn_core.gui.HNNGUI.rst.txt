@@ -1,0 +1,9 @@
+﻿hnn_core.gui.HNNGUI
+===================
+
+.. currentmodule:: hnn_core.gui
+
+.. autoclass:: HNNGUI
+   :inherited-members:
+   :special-members: __getitem__, __repr__
+   :members:

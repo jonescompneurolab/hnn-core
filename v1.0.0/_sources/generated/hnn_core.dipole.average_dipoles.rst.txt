@@ -1,0 +1,6 @@
+﻿hnn_core.dipole.average_dipoles
+===============================
+
+.. currentmodule:: hnn_core.dipole
+
+.. autofunction:: average_dipoles

@@ -1,0 +1,9 @@
+﻿hnn_core.optimization.Optimizer
+===============================
+
+.. currentmodule:: hnn_core.optimization
+
+.. autoclass:: Optimizer
+   :inherited-members:
+   :special-members: __getitem__, __repr__
+   :members:

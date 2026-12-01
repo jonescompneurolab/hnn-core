@@ -1,0 +1,6 @@
+﻿hnn_core.hnn_io.read_network_configuration
+==========================================
+
+.. currentmodule:: hnn_core.hnn_io
+
+.. autofunction:: read_network_configuration

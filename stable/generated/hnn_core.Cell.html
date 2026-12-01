@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 
 
@@ -8,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>hnn_core.Cell &#8212; hnn-core 0.6.1 documentation</title>
+    <title>hnn_core.Cell &#8212; hnn-core 1.0.0 documentation</title>
   
   
   
@@ -27,46 +26,42 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=55c26ed414f5f8a31ebb" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=fd6457a4" />
-    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
-    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
-    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=c43d5962" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=2bd037f0"></script>
+    <script src="../_static/documentation_options.js?v=8d563738"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
-    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=fd10adb8"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/hnn_core.Cell';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.17.1';
+        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://jonescompneurolab.github.io/hnn-core/dev/_static/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.6.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '1.0.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="hnn_core.CellResponse" href="hnn_core.CellResponse.html" />
+    <link rel="next" title="hnn_core.Section" href="hnn_core.Section.html" />
     <link rel="prev" title="hnn_core.Network" href="hnn_core.Network.html" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.6.1" />
+  <meta name="docsearch:version" content="1.0.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -125,7 +120,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -149,8 +144,8 @@
       
     
     
-    <img src="../_static/hnn-medium.png" class="logo__image only-light" alt="hnn-core 0.6.1 documentation - Home"/>
-    <img src="../_static/hnn-medium.png" class="logo__image only-dark pst-js-only" alt="hnn-core 0.6.1 documentation - Home"/>
+    <img src="../_static/hnn-medium.png" class="logo__image only-light" alt="hnn-core 1.0.0 documentation - Home"/>
+    <img src="../_static/hnn-medium.png" class="logo__image only-dark pst-js-only" alt="hnn-core 1.0.0 documentation - Home"/>
   
   
 </a></div>
@@ -168,13 +163,6 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../install.html">
     Install (Textbook)
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../auto_examples/index.html">
-    Examples
   </a>
 </li>
 
@@ -213,6 +201,13 @@
   </a>
 </li>
 
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://jonescompneurolab.github.io/textbook/content/preface.html">
+    HNN Textbook
+  </a>
+</li>
+
             <li class="nav-item dropdown">
                 <button class="btn dropdown-toggle nav-item" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false"
@@ -221,13 +216,6 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
-<li class=" ">
-  <a class="nav-link dropdown-item nav-external" href="https://jonescompneurolab.github.io/textbook/content/preface.html">
-    HNN Textbook
-  </a>
-</li>
-
-
 <li class=" ">
   <a class="nav-link dropdown-item nav-external" href="https://pypi.org/project/hnn-core/">
     PyPI package
@@ -255,7 +243,7 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -285,11 +273,18 @@
       
         <div class="navbar-item">
 
-<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
-  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
-  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
-  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
-</button></div>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
       
     </div>
     
@@ -298,7 +293,7 @@
   
     <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
@@ -307,7 +302,7 @@
   
 
   
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -321,7 +316,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -340,13 +335,6 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../install.html">
     Install (Textbook)
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../auto_examples/index.html">
-    Examples
   </a>
 </li>
 
@@ -438,11 +426,18 @@
         
           <div class="navbar-item">
 
-<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
-  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
-  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
-  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
-</button></div>
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
         
       </div>
     
@@ -480,7 +475,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -518,10 +513,8 @@
 </dd>
 <dt><strong>sections</strong><span class="classifier">dict of Section</span></dt><dd><p>Dictionary with keys as section name.</p>
 </dd>
-<dt><strong>synapses</strong><span class="classifier">dict of dict</span></dt><dd><p>Keys are name of synaptic mechanism. Each synaptic mechanism
-has keys for parameters of the mechanism, e.g., ‘e’, ‘tau1’,
-‘tau2’.
-sections.</p>
+<dt><strong>synapses</strong><span class="classifier">dict of dict</span></dt><dd><p>Keys are name of synaptic mechanism. Each synaptic mechanism dict has keys for
+parameters of the mechanism, e.g., ‘e’, ‘tau1’, ‘tau2’.  sections.</p>
 </dd>
 <dt><strong>sect_loc</strong><span class="classifier">dict of list</span></dt><dd><p>Can have keys ‘proximal’ or ‘distal’ each containing
 names of section locations that are proximal or distal.</p>
@@ -590,34 +583,31 @@ list of nodes (children nodes) connected to the parent node.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.copy" title="hnn_core.Cell.copy"><code class="xref py py-obj docutils literal notranslate"><span class="pre">copy</span></code></a>()</p></td>
 <td><p>Return copy of instance.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.create_tonic_bias" title="hnn_core.Cell.create_tonic_bias"><code class="xref py py-obj docutils literal notranslate"><span class="pre">create_tonic_bias</span></code></a>(amplitude, t0, tstop[, ...])</p></td>
-<td><p>Create tonic bias at defined section.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.define_shape" title="hnn_core.Cell.define_shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">define_shape</span></code></a>(node)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.define_shape" title="hnn_core.Cell.define_shape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">define_shape</span></code></a>(node)</p></td>
 <td><p>Redefines end_pts according to section lengths.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.distance_section" title="hnn_core.Cell.distance_section"><code class="xref py py-obj docutils literal notranslate"><span class="pre">distance_section</span></code></a>(target_sec_name, curr_node)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.distance_section" title="hnn_core.Cell.distance_section"><code class="xref py py-obj docutils literal notranslate"><span class="pre">distance_section</span></code></a>(target_sec_name, curr_node)</p></td>
 <td><p>Find distance between the current node and the target section.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.modify_section" title="hnn_core.Cell.modify_section"><code class="xref py py-obj docutils literal notranslate"><span class="pre">modify_section</span></code></a>(sec_name[, L, diam, cm, Ra, v0])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.modify_section" title="hnn_core.Cell.modify_section"><code class="xref py py-obj docutils literal notranslate"><span class="pre">modify_section</span></code></a>(sec_name[, L, diam, cm, Ra, v0])</p></td>
 <td><p>Change attributes of section specified by <em class="xref py py-obj">sec_name</em></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.parconnect_from_src" title="hnn_core.Cell.parconnect_from_src"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parconnect_from_src</span></code></a>(gid_presyn, nc_dict, ...)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.parconnect_from_src" title="hnn_core.Cell.parconnect_from_src"><code class="xref py py-obj docutils literal notranslate"><span class="pre">parconnect_from_src</span></code></a>(gid_presyn, nc_dict, ...)</p></td>
 <td><p>Parallel receptor-centric connect FROM presyn TO this cell,</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.plot_morphology" title="hnn_core.Cell.plot_morphology"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_morphology</span></code></a>([ax, color, pos, xlim, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.plot_morphology" title="hnn_core.Cell.plot_morphology"><code class="xref py py-obj docutils literal notranslate"><span class="pre">plot_morphology</span></code></a>([ax, color, pos, xlim, ...])</p></td>
 <td><p>Plot the cell morphology.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.record" title="hnn_core.Cell.record"><code class="xref py py-obj docutils literal notranslate"><span class="pre">record</span></code></a>([record_vsec, record_isec, record_ca])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.record" title="hnn_core.Cell.record"><code class="xref py py-obj docutils literal notranslate"><span class="pre">record</span></code></a>([record_vsec, record_isec, record_ca])</p></td>
 <td><p>Record current and voltage from all sections</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.setup_source_netcon" title="hnn_core.Cell.setup_source_netcon"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup_source_netcon</span></code></a>(threshold)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.setup_source_netcon" title="hnn_core.Cell.setup_source_netcon"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup_source_netcon</span></code></a>(threshold)</p></td>
 <td><p>Created for _PC.cell and specifies SOURCES of spikes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.syn_create" title="hnn_core.Cell.syn_create"><code class="xref py py-obj docutils literal notranslate"><span class="pre">syn_create</span></code></a>(secloc, e, tau1, tau2)</p></td>
-<td><p>Create an h.Exp2Syn synapse.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.syn_create" title="hnn_core.Cell.syn_create"><code class="xref py py-obj docutils literal notranslate"><span class="pre">syn_create</span></code></a>(secloc, **kwargs)</p></td>
+<td><p>Create a NEURON synapse at the given section location.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#hnn_core.Cell.to_dict" title="hnn_core.Cell.to_dict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_dict</span></code></a>()</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#hnn_core.Cell.to_dict" title="hnn_core.Cell.to_dict"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_dict</span></code></a>()</p></td>
 <td><p>Converts an object of Cell class to a dictionary.</p></td>
 </tr>
 </tbody>
@@ -659,28 +649,6 @@ of a pyramidal neuron.</p>
 <dt class="sig sig-object py" id="hnn_core.Cell.copy">
 <span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/hnn_core/cell.html#Cell.copy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hnn_core.Cell.copy" title="Link to this definition">#</a></dt>
 <dd><p>Return copy of instance.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="hnn_core.Cell.create_tonic_bias">
-<span class="sig-name descname"><span class="pre">create_tonic_bias</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">amplitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tstop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">section</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'soma'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/hnn_core/cell.html#Cell.create_tonic_bias"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hnn_core.Cell.create_tonic_bias" title="Link to this definition">#</a></dt>
-<dd><p>Create tonic bias at defined section.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>amplitude</strong><span class="classifier">float</span></dt><dd><p>The amplitude of the input.</p>
-</dd>
-<dt><strong>t0</strong><span class="classifier">float</span></dt><dd><p>The start time of tonic input (in ms).</p>
-</dd>
-<dt><strong>tstop</strong><span class="classifier">float</span></dt><dd><p>The end time of tonic input (in ms).</p>
-</dd>
-<dt><strong>section</strong><span class="classifier">str</span></dt><dd><p>Section tonic input is applied to.</p>
-</dd>
-<dt><strong>loc</strong><span class="classifier">float (0 to 1)</span></dt><dd><p>The location of the input in the section.</p>
-</dd>
-</dl>
-</dd>
-</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -854,24 +822,39 @@ or just the soma (‘soma’). Default: False.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="hnn_core.Cell.syn_create">
-<span class="sig-name descname"><span class="pre">syn_create</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">secloc</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">e</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tau1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tau2</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/hnn_core/cell.html#Cell.syn_create"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hnn_core.Cell.syn_create" title="Link to this definition">#</a></dt>
-<dd><p>Create an h.Exp2Syn synapse.</p>
-<dl class="field-list simple">
+<span class="sig-name descname"><span class="pre">syn_create</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">secloc</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/hnn_core/cell.html#Cell.syn_create"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#hnn_core.Cell.syn_create" title="Link to this definition">#</a></dt>
+<dd><p>Create a NEURON synapse at the given section location.</p>
+<p>By default (or when <code class="docutils literal notranslate"><span class="pre">mechname='Exp2Syn'</span></code>), creates an <code class="docutils literal notranslate"><span class="pre">h.Exp2Syn</span></code> two-state
+kinetic synapse. A custom NEURON synapse mechanism can be used instead by
+passing <code class="docutils literal notranslate"><span class="pre">mechname=&lt;synapse_class_name&gt;</span></code> along with any parameters that
+synapse accepts.</p>
+<dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><dl class="simple">
-<dt><strong>secloc</strong><span class="classifier">instance of nrn.Segment</span></dt><dd><p>The section location. E.g., soma(0.5).</p>
+<dd class="field-odd"><dl>
+<dt><strong>secloc</strong><span class="classifier">instance of nrn.Segment</span></dt><dd><p>The section location. E.g., <code class="docutils literal notranslate"><span class="pre">soma(0.5)</span></code>.</p>
 </dd>
-<dt><strong>e: float</strong></dt><dd><p>Reverse potential (in mV)</p>
+<dt><strong>**kwargs</strong><span class="classifier">dict</span></dt><dd><p>Synapse parameters. The following keys are recognised:</p>
+<dl class="simple">
+<dt>mechname<span class="classifier">str, optional</span></dt><dd><p>Name of the NEURON synapse class to instantiate (must be available in
+NEURON’s hoc interpreter). Custom synapse mechanisms must be compiled
+from a MOD file. Defaults to <code class="docutils literal notranslate"><span class="pre">'Exp2Syn'</span></code>.</p>
 </dd>
-<dt><strong>tau1: float</strong></dt><dd><p>Rise time (in ms)</p>
+<dt>e<span class="classifier">float</span></dt><dd><p>Reversal potential (mV). Required for <code class="docutils literal notranslate"><span class="pre">Exp2Syn</span></code>.</p>
 </dd>
-<dt><strong>tau2: float</strong></dt><dd><p>Decay time (in ms)</p>
+<dt>tau1<span class="classifier">float</span></dt><dd><p>Rise time constant (ms). Required for <code class="docutils literal notranslate"><span class="pre">Exp2Syn</span></code>.</p>
+</dd>
+<dt>tau2<span class="classifier">float</span></dt><dd><p>Decay time constant (ms). Required for <code class="docutils literal notranslate"><span class="pre">Exp2Syn</span></code>.</p>
+</dd>
+</dl>
+<p>For custom synapse mechanisms, pass any parameters accepted by that synapse
+as additional keyword arguments. Unknown or invalid parameter names will
+raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 </dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt><strong>syn</strong><span class="classifier">instance of h.Exp2Syn</span></dt><dd><p>A two state kinetic scheme synapse.</p>
+<dt><strong>syn</strong><span class="classifier">NEURON synapse object</span></dt><dd><p>The instantiated synapse object (e.g. <code class="docutils literal notranslate"><span class="pre">h.Exp2Syn</span></code> or a custom mechanism).</p>
 </dd>
 </dl>
 </dd>
@@ -893,7 +876,7 @@ or just the soma (‘soma’). Default: False.</p>
 
 </dd></dl>
 
-<span class="target" id="sphx-glr-backreferences-hnn-core-cell"></span></section>
+</section>
 
 
                 </article>
@@ -915,11 +898,11 @@ or just the soma (‘soma’). Default: False.</p>
       </div>
     </a>
     <a class="right-next"
-       href="hnn_core.CellResponse.html"
+       href="hnn_core.Section.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">hnn_core.CellResponse</p>
+        <p class="prev-next-title">hnn_core.Section</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -930,7 +913,7 @@ or just the soma (‘soma’). Default: False.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -946,7 +929,6 @@ or just the soma (‘soma’). Default: False.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.__repr__"><code class="docutils literal notranslate"><span class="pre">Cell.__repr__()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.build"><code class="docutils literal notranslate"><span class="pre">Cell.build()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.copy"><code class="docutils literal notranslate"><span class="pre">Cell.copy()</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.create_tonic_bias"><code class="docutils literal notranslate"><span class="pre">Cell.create_tonic_bias()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.define_shape"><code class="docutils literal notranslate"><span class="pre">Cell.define_shape()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.distance_section"><code class="docutils literal notranslate"><span class="pre">Cell.distance_section()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#hnn_core.Cell.modify_section"><code class="docutils literal notranslate"><span class="pre">Cell.modify_section()</span></code></a></li>
@@ -983,8 +965,8 @@ or just the soma (‘soma’). Default: False.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=55c26ed414f5f8a31ebb"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=55c26ed414f5f8a31ebb"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1004,8 +986,7 @@ or just the soma (‘soma’). Default: False.</p>
         <div class="footer-item">
 
   <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
-    <br/>
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.2.0.
   </p>
 </div>
       
@@ -1018,7 +999,7 @@ or just the soma (‘soma’). Default: False.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.17.1.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
 </p></div>
       
     </div>

@@ -1,0 +1,6 @@
+﻿hnn_core.viz.plot_connectivity_matrix
+=====================================
+
+.. currentmodule:: hnn_core.viz
+
+.. autofunction:: plot_connectivity_matrix

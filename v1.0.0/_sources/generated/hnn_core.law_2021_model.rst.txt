@@ -1,0 +1,6 @@
+﻿hnn_core.law_2021_model
+=======================
+
+.. currentmodule:: hnn_core
+
+.. autofunction:: law_2021_model

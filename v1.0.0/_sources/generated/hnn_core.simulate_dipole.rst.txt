@@ -1,0 +1,6 @@
+﻿hnn_core.simulate_dipole
+========================
+
+.. currentmodule:: hnn_core
+
+.. autofunction:: simulate_dipole

@@ -1,0 +1,6 @@
+﻿hnn_core.hnn_io.network_to_dict
+===============================
+
+.. currentmodule:: hnn_core.hnn_io
+
+.. autofunction:: network_to_dict

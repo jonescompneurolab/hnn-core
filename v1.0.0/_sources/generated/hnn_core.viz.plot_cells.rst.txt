@@ -1,0 +1,6 @@
+﻿hnn_core.viz.plot_cells
+=======================
+
+.. currentmodule:: hnn_core.viz
+
+.. autofunction:: plot_cells
