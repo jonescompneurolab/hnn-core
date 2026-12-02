@@ -113,43 +113,6 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, baseline_correction):
         # get number of pyramidal neurons
         N_pyr_x = net._N_pyr_x
         N_pyr_y = net._N_pyr_y
-<<<<<<< HEAD
-<<<<<<< HEAD
-        if bsl_cor == "jones":
-            if net._verbose:
-                print("Applying Jones baseline correction", flush=True)
-            dpl._baseline_renormalize(N_pyr_x, N_pyr_y)  # XXX cf. #270
-
-        dpl._convert_fAm_to_nAm()  # always applied, cf. #264
-
-=======
-        if bsl_cor == "neymotin" or bsl_cor == "jones":
-            if net._verbose:
-                print("Applying Neymotin baseline correction", flush=True)
-            dpl._baseline_renormalize(N_pyr_x, N_pyr_y)  # XXX cf. #270
-
-            if bsl_cor == "jones":
-                warnings.warn(
-                    "bsl_cor='jones' deprecated as the model has been renamed to neymotin_2020_model."
-                    "Please use bsl_cor='neymotin'.",
-                    FutureWarning,
-                )
-
-        dpl._convert_fAm_to_nAm()  # always applied, cf. #264
-
-        # The Duecker baseline correction was made after already converting from fAm to
-        # nAm.
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
-        if bsl_cor == "duecker":
-            if net._verbose:
-                print("Applying Duecker model baseline correction", flush=True)
-            dpl._baseline_renormalize_dueckerET()
-
-<<<<<<< HEAD
-=======
-        if bsl_cor == "none":
-            print("No baseline correction applied.", flush=True)
-=======
         if baseline_correction:
             dpl._correct_baseline(N_pyr_x, N_pyr_y)
             dpl._convert_fAm_to_nAm()  # always applied, cf. #264, convert after baseline correction
@@ -162,9 +125,7 @@ def _gather_trial_data(sim_data, net, n_trials, postproc, baseline_correction):
             # to False, and then runs another simulation.
             dpl._baseline_correction_applied = False
             net._baseline_correction_applied = False
->>>>>>> a8447250 ([MRG] Remove bsl_cor argument and add baseline correction function to network object (#1343))
 
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         if postproc:
             window_len = net._params["dipole_smooth_win"]  # specified in ms
             fctr = net._params["dipole_scalefctr"]
@@ -832,20 +793,6 @@ class JoblibBackend(object):
             The simulation stop time (ms).
         dt : float
             The integration time step of h.CVode (ms)
-<<<<<<< HEAD
-        postproc : bool
-            If False, no postprocessing applied to the dipole
-<<<<<<< HEAD
-        bsl_cor : str
-            The baseline correction method to use. Options are 'calcium' and
-            'jones'.
-=======
-        bsl_cor : {"jones", "duecker"}, default="jones"
-            Baseline correction method. For neymotin_2020_model and law_2021_model, use
-            method 'jones' (manual correction). For duecker_ET_model, use method
-            'duecker'.
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
-=======
         n_trials : int
             Number of trials to simulate.
         postproc : bool, default=False
@@ -862,7 +809,6 @@ class JoblibBackend(object):
             Whether to apply the baseline correction after simulation (which correction
             is used depends on ``Network._model_variant``). Defaults to True, applying
             the appropriate correction.
->>>>>>> a8447250 ([MRG] Remove bsl_cor argument and add baseline correction function to network object (#1343))
 
         Returns
         -------
@@ -1304,20 +1250,6 @@ class MPIBackend(object):
             The integration time step of h.CVode (ms)
         n_trials : int
             Number of trials to simulate.
-<<<<<<< HEAD
-        postproc : bool
-            If False, no postprocessing applied to the dipole
-<<<<<<< HEAD
-        bsl_cor : str
-            The baseline correction method to use. Options are 'mean' and
-            'jones'.
-=======
-        bsl_cor : {"jones", "duecker"}, default="jones"
-            Baseline correction method. For neymotin_2020_model and law_2021_model, use
-            method 'jones' (manual correction). For duecker_ET_model, use method
-            'duecker'.
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
-=======
         postproc : bool, default=False
             Deprecated. If True, smoothing (``dipole_smooth_win``) and scaling
             (``dipole_scalefctr``) values are read from the ``Network``'s parameter
@@ -1332,7 +1264,6 @@ class MPIBackend(object):
             Whether to apply the baseline correction after simulation (which correction
             is used depends on ``Network._model_variant``). Defaults to True, applying
             the appropriate correction.
->>>>>>> a8447250 ([MRG] Remove bsl_cor argument and add baseline correction function to network object (#1343))
 
         Returns
         -------

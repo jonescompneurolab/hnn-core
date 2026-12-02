@@ -871,36 +871,23 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
            https://doi.org/10.64898/2026.10.29.762964
     """
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-    hnn_core_root = op.dirname(hnn_core.__file__)
-    params_fname = op.join(hnn_core_root, "param", "default_human_ET.json")
-    if params is None:
-=======
-=======
     # Prepare parameters used to create the initial Network object
     # ----------------------------------------------------------------------------------
->>>>>>> a2cc47ee ([MRG] Ref/improve duecker model args (#1358))
     hnn_core_root = Path(hnn_core.__file__).parent
     _validate_type(
         params, (str, Path, dict, type(None)), "params", "str | Path | dict | None"
     )
     if params is None:
         params_fname = hnn_core_root / "param" / "default_duecker_ET.json"
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         params = read_params(params_fname)
     elif isinstance(params, str) or isinstance(params, Path):
         params = read_params(params)
 
     cell_types = {
         "L2_inhibitory": {
-<<<<<<< HEAD
-            "cell_object": human_gen_interneuron(cell_name="L2inh", layer=2),
-=======
             "cell_object": human_gen_interneuron(
                 cell_name=_short_name("L2_inhibitory"), layer=2
             ),
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
             "cell_metadata": {
                 "morpho_type": "interneuron",
                 "electro_type": "inhibitory",
@@ -913,11 +900,7 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
             },
         },
         "L2_pyramidal": {
-<<<<<<< HEAD
-            "cell_object": pyramidal_humanL23(cell_name="L2Pyr"),
-=======
             "cell_object": pyramidal_humanL23(cell_name=_short_name("L2_pyramidal")),
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
             "cell_metadata": {
                 "morpho_type": "pyramidal",
                 "electro_type": "excitatory",
@@ -930,13 +913,9 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
             },
         },
         "L5_inhibitory": {
-<<<<<<< HEAD
-            "cell_object": human_gen_interneuron(cell_name="L5Inh", layer=5),
-=======
             "cell_object": human_gen_interneuron(
                 cell_name=_short_name("L5_inhibitory"), layer=5
             ),
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
             "cell_metadata": {
                 "morpho_type": "interneuron",
                 "electro_type": "inhibitory",
@@ -949,11 +928,7 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
             },
         },
         "L5_pyramidal": {
-<<<<<<< HEAD
-            "cell_object": pyramidal_humanL5ET(cell_name="L5Pyr"),
-=======
             "cell_object": pyramidal_humanL5ET(cell_name=_short_name("L5_pyramidal")),
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
             "cell_metadata": {
                 "morpho_type": "pyramidal",
                 "electro_type": "excitatory",
@@ -996,8 +971,6 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
         cell_types=cell_types,
     )
 
-<<<<<<< HEAD
-=======
     # check variant and cell types. Basket cells are replaced by
     # interneurons in duecker_ET_model, so their parameters are rejected
     net._model_variant = _validate_params_for_model(
@@ -1008,7 +981,6 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
         excluded_cells=("L2Basket", "L5Basket"),
     )
 
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     delay = net.delay
 
     # Add recurrent connections
@@ -1052,18 +1024,6 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
     target_cell = "L2_pyramidal"
     lamtha = 6.125  # *0.8  # shorter space constant (Campagnola, 2022, mice data)
     loc = "soma"
-<<<<<<< HEAD
-    receptor = "gabaa"
-    key = f"gbar_{_short_name(src_cell)}_{_short_name(target_cell)}_{receptor}"
-    weight = params[key]
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
-
-    # this connection is 0
-    receptor = "gabab"
-    key = f"gbar_{_short_name(src_cell)}_{_short_name(target_cell)}_{receptor}"
-    weight = params[key]
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
-=======
     for receptor in ["gabaa", "gabab"]:
         key = f"gbar_{_short_name(src_cell)}_{_short_name(target_cell)}_{receptor}"
         weight = params[key]
@@ -1078,25 +1038,12 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
             lamtha,
             allow_autapses=False,
         )
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     # layer5 inhibitory -> layer5 Pyr
     src_cell = "L5_inhibitory"
     target_cell = "L5_pyramidal"
     lamtha = 6.125  # *0.8  # shorter space constant (Campagnola, 2022, mice data)
     loc = "soma"
-<<<<<<< HEAD
-    receptor = "gabaa"
-    key = f"gbar_{_short_name(src_cell)}_{_short_name(target_cell)}_{receptor}"
-    weight = params[key]
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
-
-    # this connection is also 0
-    receptor = "gabab"
-    key = f"gbar_{_short_name(src_cell)}_{_short_name(target_cell)}_{receptor}"
-    weight = params[key]
-    net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
-=======
     for receptor in ["gabaa", "gabab"]:
         key = f"gbar_{_short_name(src_cell)}_{_short_name(target_cell)}_{receptor}"
         weight = params[key]
@@ -1110,7 +1057,6 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
             lamtha,
             allow_autapses=False,
         )
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     # layer2 Pyr -> layer5 Pyr
     src_cell = "L2_pyramidal"

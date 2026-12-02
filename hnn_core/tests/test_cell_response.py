@@ -74,11 +74,7 @@ def test_cell_response(tmp_path, input_metadata):
     net_attributes = [
         "_times",
         "_cell_type_names",
-<<<<<<< HEAD
-        "_cell_types_metadata",
-=======
         "_cell_type_metadata",
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     ]  # `Network.__init__`
     # creates these check that we always know which response attributes are
     # simulated see #291 for discussion; objective is to keep cell_response

@@ -328,16 +328,8 @@ class Params(dict):
             nprox, ndist = _count_evoked_inputs(params_input)
 
             params_default = get_params_default(nprox, ndist)
-<<<<<<< HEAD
-            # don't use any default values for duecker_ET_model
-            if (
-                "sim_prefix" in params_input
-                and params_input["sim_prefix"] == "duecker_ET_model"
-            ):
-=======
             # don't use any default values for duecker_ET_model.
             if "duecker_ET_model" in (params_input.get("model_variant"),):
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
                 for key in params_input.keys():
                     self[key] = params_input[key]
                 # The below is needed for an obscure problem: In the Neymotin model,
@@ -362,13 +354,10 @@ class Params(dict):
                         self[key] = params_input[key]
                     else:
                         self[key] = params_default[key]
-<<<<<<< HEAD
-=======
                 # 'model_variant' is not part of the legacy defaults, but must
                 # survive so the network models can validate the param file
                 if "model_variant" in params_input:
                     self["model_variant"] = params_input["model_variant"]
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         else:
             raise ValueError(
                 "params_input must be dict or None. Got %s" % type(params_input)

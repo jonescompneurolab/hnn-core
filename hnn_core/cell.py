@@ -757,11 +757,7 @@ class Cell:
             dpp.ztan = seg_lens_z[-1]
         self.dipole = h.Vector().record(self.dpl_ref)
 
-<<<<<<< HEAD
-    def create_tonic_bias(
-=======
     def _create_tonic_bias(
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         self, amplitude, t0, tstop, section="soma", loc=0.5, gid=None
     ):
         """Create tonic bias at defined section.

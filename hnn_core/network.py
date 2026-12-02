@@ -662,46 +662,6 @@ class Network:
                         np.array(self.pos_dict[cell_type])[:, 2]
                     )
 
-<<<<<<< HEAD
-            # read out inplane_distance
-            if hasattr(self, "_inplane_distance") is False:
-                inlay_dist = []
-                for cell_type in self.cell_types.keys():
-                    current_dist = np.mean(
-                        np.concatenate(
-                            (
-                                np.diff(
-                                    np.unique(np.array(self.pos_dict[cell_type])[:, 0])
-                                ),
-                                np.diff(
-                                    np.unique(np.array(self.pos_dict[cell_type])[:, 1])
-                                ),
-                            )
-                        )
-                    )
-                    inlay_dist.append(current_dist)
-                self._inplane_distance = np.min(np.array(inlay_dist))
-
-            # read out layer separation
-            if hasattr(self, "_layer_separation") is False:
-                for cell_type in self.cell_types:
-                    if (
-                        "zdist_origin"
-                        in self.cell_types[cell_type]["cell_metadata"].keys()
-                    ):
-                        if (
-                            self.cell_types[cell_type]["cell_metadata"]["zdist_origin"]
-                            == 1
-                        ):
-                            self._layer_separation = np.mean(
-                                np.array(self.pos_dict[cell_type])[:, 2]
-                            )
-
-            # update drives to be positioned at network origin
-            for drive_name, drive in self.external_drives.items():
-                pos = [self.pos_dict["origin"]] * drive["n_drive_cells"]
-                self.pos_dict[drive_name] = pos
-=======
             # Make a backup copies of all the position information, in case the user
             # wants to reset everything to original cell positions
             self._original_pos_dict = deepcopy(self.pos_dict)
@@ -710,7 +670,6 @@ class Network:
 
             # Since we're in the initializer, we do not need to reposition any drives
             # after creating the above.
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         else:
             # Default behavior - create standard network
@@ -719,57 +678,6 @@ class Network:
             cell_types_default = {
                 "L2_basket": {
                     "cell_object": basket(cell_name="L2_basket"),
-<<<<<<< HEAD
-                    "cell_metadata": {
-                        "morpho_type": "basket",
-                        "electro_type": "inhibitory",
-                        "layer": "2",
-                        "zdist_origin": 0.8,  # distance to origin in percent of layer_separation
-                        "measure_dipole": False,
-                        "reference": "https://doi.org/10.7554/eLife.51214",
-                        "color": "m",
-                        "marker": "x",
-                    },
-                },
-                "L2_pyramidal": {
-                    "cell_object": pyramidal(cell_name="L2_pyramidal"),
-                    "cell_metadata": {
-                        "morpho_type": "pyramidal",
-                        "electro_type": "excitatory",
-                        "layer": "2",
-                        "zdist_origin": 1,
-                        "measure_dipole": True,
-                        "reference": "https://doi.org/10.7554/eLife.51214",
-                        "color": "c",
-                        "marker": "^",
-                    },
-                },
-                "L5_basket": {
-                    "cell_object": basket(cell_name="L5_basket"),
-                    "cell_metadata": {
-                        "morpho_type": "basket",
-                        "electro_type": "inhibitory",
-                        "layer": "5",
-                        "zdist_origin": 0.2,
-                        "measure_dipole": False,
-                        "reference": "https://doi.org/10.7554/eLife.51214",
-                        "color": "r",
-                        "marker": "x",
-                    },
-                },
-                "L5_pyramidal": {
-                    "cell_object": pyramidal(cell_name="L5_pyramidal"),
-                    "cell_metadata": {
-                        "morpho_type": "pyramidal",
-                        "electro_type": "excitatory",
-                        "layer": "5",
-                        "zdist_origin": 0,
-                        "measure_dipole": True,
-                        "reference": "https://doi.org/10.7554/eLife.51214",
-                        "color": "b",
-                        "marker": "^",
-                    },
-=======
                     "cell_metadata": deepcopy(default_cell_metadata["L2_basket"]),
                 },
                 "L2_pyramidal": {
@@ -783,23 +691,18 @@ class Network:
                 "L5_pyramidal": {
                     "cell_object": pyramidal(cell_name="L5_pyramidal"),
                     "cell_metadata": deepcopy(default_cell_metadata["L5_pyramidal"]),
->>>>>>> ff5c6083 ([MRG] Viz meta hardcode (#1269))
                 },
             }
 
             self._inplane_distance = 1.0  # XXX hard-coded default
             self._layer_separation = 1307.4  # XXX hard-coded default
 
-<<<<<<< HEAD
-            self.set_cell_positions(
-=======
             # Set the relative positions of cells (pos_dict) assuming default cell
             # types. This arranges them in a square grid.
             layer_dict = _create_cell_coords(
                 n_pyr_x=self._N_pyr_x,
                 n_pyr_y=self._N_pyr_y,
                 z_coord=self._layer_separation,
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
                 inplane_distance=self._inplane_distance,
             )
 
@@ -877,18 +780,8 @@ class Network:
 
         return True
 
-<<<<<<< HEAD
-    def set_cell_positions(
-        self,
-        *,
-        inplane_distance=None,
-        layer_separation=None,
-    ):
-        """Set relative positions of cells arranged in a square grid
-=======
     def _reset_to_original_cell_positions(self):
         """Reset the relative positions of cells to their original positions.
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
         This resets ``Network.pos_dict``, ``Network._inplane_distance``, and
         ``Network._layer_separation`` to their original values, which were set when the
@@ -955,39 +848,6 @@ class Network:
                 f"Layer separation must be positive, got: {layer_separation}"
             )
 
-<<<<<<< HEAD
-        # if there is a pos_dict, adjust cell positions (if mesh_shape > (1,1))
-        if (len(self.pos_dict) > 0) and not np.isnan(self._inplane_distance):
-            scale = inplane_distance / self._inplane_distance
-            for cell_type in self.cell_types:
-                zdist = (
-                    self.cell_types[cell_type]["cell_metadata"]["zdist_origin"]
-                    * layer_separation
-                )
-                self.pos_dict[cell_type] = [
-                    (pos[0] * scale, pos[1] * scale, zdist)
-                    for pos in self.pos_dict[cell_type]
-                ]
-            # scale origin and update drive positions
-            origin = self.pos_dict["origin"]
-            self.pos_dict["origin"] = (origin[0] * scale, origin[1] * scale, origin[2])
-            for drive_name in self.external_drives:
-                self.pos_dict[drive_name] = [self.pos_dict["origin"]] * len(
-                    self.pos_dict[drive_name]
-                )
-            self._inplane_distance = inplane_distance
-            self._layer_separation = layer_separation
-
-        # If cell positions are set for the first time -> default model with default cell names
-
-        elif not np.isnan(self._inplane_distance):  # ensure mesh_shape>(1,1)
-            # Get layer positions using layer dict
-            layer_dict = _create_cell_coords(
-                n_pyr_x=self._N_pyr_x,
-                n_pyr_y=self._N_pyr_y,
-                z_coord=layer_separation,
-                inplane_distance=inplane_distance,
-=======
         # pos_dict shifting
         # ------------------------------------------------------------------------------
         # There should always be an existing pos_dict by the point in time when this
@@ -1034,7 +894,6 @@ class Network:
         for drive_name in self.external_drives:
             self.pos_dict[drive_name] = [self.pos_dict["origin"]] * len(
                 self.pos_dict[drive_name]
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
             )
 
             # Map layers to cell types, for default mapping
@@ -2221,55 +2080,17 @@ class Network:
     def _validate_tonic_bias_args(
         self,
         amplitude,
-<<<<<<< HEAD
-        t0=0,
-        tstop=None,
-        gid=None,
-=======
         bias_name,
         gid,
         section,
         t0,
         tstop,
         cell_type,
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
     ):
         """Validate the arguments for ``Network.add_tonic_bias``.
 
-<<<<<<< HEAD
-        Parameters
-        ----------
-        cell_types : str | None
-            The name of the cell type to add a tonic input. When supplied,
-            a float value must be provided with the `amplitude` keyword.
-            Valid inputs are those listed in  `net.cell_types`.
-        section : str
-            name of cell section the bias should be applied to.
-            See net.cell_types[cell_type].sections.keys()
-        bias_name : str
-            The name of the bias.
-        amplitude: dict | float
-            A dictionary of cell type keys (str) to amplitude values (float).
-            Valid inputs for cell types are those listed in `net.cell_types`.
-            If `cell_types` is not None, `amplitude` should be
-            a float indicating the amplitude of the tonic input
-            for the specified cell type.
-        t0 : float
-            The start time of tonic input (in ms). Default: 0 (beginning of
-            simulation). This value will be applied to all the  tonic biases if
-            multiple are specified with the `amplitude` keyword.
-        tstop : float
-            The end time of tonic input (in ms). Default: end of simulation.
-            This value will be applied to all the  tonic biases if
-            multiple are specified with the `amplitude` keyword.
-        gid : int | list | None
-            Optionally specify gid(s) to which the tonic bias should be applied.
-            If None (default), the bias will be applied to all cells of the specified cell type(s).
-
-=======
         This has the same function signature as ``Network.add_tonic_bias``, except that
         all arguments are required (therefore inheriting from any defaults).
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
         """
 
         def _check_cell_types_validity(input_cell_types):
@@ -2768,34 +2589,8 @@ class Network:
                 bias_name=bias_name,
                 t_0=t0,
                 t_stop=tstop,
-<<<<<<< HEAD
-                gid=gid,
-            )
-        else:
-            _validate_type(amplitude, dict, "amplitude")
-            if len(amplitude) == 0:
-                warnings.warn(
-                    "No bias have been defined, no action taken",
-                    UserWarning,
-                    stacklevel=1,
-                )
-                return
-
-            for _cell_type, _amplitude in amplitude.items():
-                _add_cell_type_bias(
-                    network=self,
-                    cell_type=_cell_type,
-                    section=section,
-                    bias_name=bias_name,
-                    amplitude=_amplitude,
-                    t_0=t0,
-                    t_stop=tstop,
-                    gid=gid,
-                )
-=======
                 gid=resolved_gid[_cell_type],
             )
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     def _add_cell_type(self, cell_name, pos, cell_template=None):
         """Add cell type by updating pos_dict and gid_ranges."""
@@ -3575,75 +3370,6 @@ class _NetworkDrive(dict):
         return entr
 
 
-<<<<<<< HEAD
-def _add_cell_type_bias(
-    network: Network,
-    amplitude: float,
-    cell_type: str,
-    section="soma",
-    bias_name="tonic",
-    t_0=0,
-    t_stop=None,
-    gid=None,
-):
-    """Add a tonic bias to a specific cell type in the network.
-
-    Parameters
-    ----------
-    network : Network
-        The network to which the tonic bias is added.
-    amplitude : float
-        The amplitude of the tonic input (in nA) applied to the specified
-        `cell_type`.
-    cell_type : str
-        The cell type to which the bias is applied.
-    section : str, default 'soma'
-        The section of the cell where the bias is applied (e.g., 'soma',
-        'apical_tuft').
-    bias_name : str, default 'tonic'
-        A name identifier for the bias configuration, allowing multiple biases
-        to be applied.
-    t_0 : float, default 0
-        The start time of the tonic input in milliseconds.
-    t_stop : float, optional
-        The end time of the tonic input in milliseconds. If None, the bias
-        continues until the end of the simulation.
-    """
-    # Validate cell_type value
-    if cell_type not in network.cell_types:
-        raise ValueError(
-            f"cell_type must be one of "
-            f"{list(network.cell_types.keys())}. "
-            f"Got {cell_type}"
-        )
-
-    if bias_name not in network.external_biases:
-        network.external_biases[bias_name] = dict()
-
-    if cell_type in network.external_biases[bias_name]:
-        raise ValueError(f"Bias named {bias_name} already defined for {cell_type}")
-
-    cell_type_bias = {
-        "amplitude": amplitude,
-        "t0": t_0,
-        "tstop": t_stop,
-        "section": section,
-        "gid": gid,
-    }
-
-    sections = list(network.cell_types[cell_type]["cell_object"].sections.keys())
-
-    # error when section is defined that doesn't exist.
-    if section not in sections:
-        raise ValueError(f"section must be one of {sections}. Got {section}.")
-    else:
-        cell_type_bias["section"] = section
-
-    network.external_biases[bias_name][cell_type] = cell_type_bias
-
-
-=======
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 def _check_global_synaptic_gains_uniformity(net):
     """Check whether gain values are uniform within their type of connection.
 

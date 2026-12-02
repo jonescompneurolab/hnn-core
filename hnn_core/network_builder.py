@@ -57,11 +57,6 @@ def _simulate_single_trial(net, tstop, dt, trial_idx):
     # sets the default max solver step in ms (purposefully large)
     _PC.set_maxstep(10)
 
-<<<<<<< HEAD
-    # initialize cells to -65 mV, after all the NetCon
-    # delays have been specified
-    h.finitialize()  # the initial membrane potential seems to be different for each cell, this does not seem to be the same as h.finitialize(-65)
-=======
     # If you pass an argument such as `h.finitialize(-65)` DOES change the membrane
     # potential for all cells. If you do NOT pass an argument, then each cell type
     # retains its initial membrane potential from `cells_default.py`. Note that LLM
@@ -69,7 +64,6 @@ def _simulate_single_trial(net, tstop, dt, trial_idx):
     #
     # This is done after all the NetCon delays have been specified
     h.finitialize()
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 
     def simulation_time():
         if net._verbose:
@@ -488,42 +482,6 @@ class NetworkBuilder(object):
                         continue
 
                     bias_params = self.net.external_biases[bias][src_type]
-<<<<<<< HEAD
-                    target_gids = bias_params["gid"]
-
-                    # make sure that GID for this bias is the right one
-                    # (None means "all cells of this type", so there's nothing to validate.)
-                    if target_gids is None:
-                        gids_to_check = []
-                    elif isinstance(target_gids, list):
-                        gids_to_check = target_gids
-                    else:
-                        gids_to_check = [target_gids]
-
-                    for tgid in gids_to_check:
-                        if tgid not in self.net.gid_ranges[src_type]:
-                            actual_type = self.net.gid_to_type(tgid)
-                            raise ValueError(
-                                f"GID {tgid} was given a '{src_type}' bias but is of type "
-                                f"'{actual_type}'. Define a separate bias per cell type."
-                            )
-
-                    # Which cells does this bias target?
-                    #   None -> all cells of this type
-                    #   list -> cells whose gid is in the list
-                    #   int  -> the single cell whose gid matches
-                    if target_gids is None:
-                        apply_bias = True
-                    elif isinstance(target_gids, list):
-                        apply_bias = gid in target_gids
-                    else:
-                        apply_bias = gid == target_gids
-
-                    if apply_bias:
-                        cell.create_tonic_bias(**bias_params)
-
-                        # KD: need to come up with a test to make sure that there is an error if users define gids that are not in cell type range.
-=======
                     # Note that bias_params["gid"] is a list of gids that need a tonic
                     # bias connection, not a single gid. This hails from the 'gid'
                     # argument of `Network.add_tonic_bias`. Also note that 'gid' in this
@@ -534,7 +492,6 @@ class NetworkBuilder(object):
                     if gid in bias_params["gid"]:
                         cell._create_tonic_bias(**bias_params)
 
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
                 cell.record(record_vsec, record_isec, record_ca)
 
                 # this call could belong in init of a _Cell (with threshold)?

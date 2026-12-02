@@ -9,11 +9,7 @@ import numpy as np
 from scipy.signal import periodogram
 
 from hnn_core import simulate_dipole
-<<<<<<< HEAD
-from ..dipole import _rmse, _anticorr, _rmse_corr, average_dipoles
-=======
 from ..dipole import _anticorr, _rmse, _rmse_corr, average_dipoles
->>>>>>> 49f210fb ([MRG] Introduce Duecker ET model (revised history) (#1227))
 from ..batch_simulate import BatchSimulate
 
 

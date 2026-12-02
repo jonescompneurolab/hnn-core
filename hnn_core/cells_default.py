@@ -1077,7 +1077,7 @@ def pyramidal_humanL5ET(cell_name, pos=(0, 0, 0), gid=None):
 
         if sec_name == "soma":
             section.syns = ["gabaa", "gabab"]
-        elif sec_name == "apical_2":
+        elif (sec_name == "apical_2") or (sec_name == "apical_tuft"):
             section.syns = ["ampa", "nmda", "gabaa_slow", "gabab"]
         else:
             section.syns = ["ampa", "nmda", "gabaa", "gabab"]
@@ -1339,7 +1339,7 @@ def human_gen_interneuron(cell_name, pos=(0, 0, 0), layer=2, gid=None):
     sections = dict()
     sections["soma"] = _get_interneuron_soma(cell_name, v_init=-69.5972)
     synapses = _get_syn_props(
-        p_all, "Int", syn_types=["ampa", "nmda", "gabaa", "gabab"]
+        p_all, "Int", syn_types=["ampa", "nmda", "gabaa", "gabab", "gabaa_slow"]
     )
     sections["soma"].syns = list(synapses.keys())
 
