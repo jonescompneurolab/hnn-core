@@ -10,7 +10,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 <!-- template below for new release notes: -->
 
-<!-- ## 0.4.2 Patch Notes -->
+<!-- ## 0.4.2.dev0 in-development Release Notes -->
 
 <!-- ### New Features -->
 
@@ -26,9 +26,25 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 <!-- ### Changelog -->
 
+## 1.1.0.dev0 in-development Release Notes
+
+### New Features
+
+### Deprecations
+
+### Upcoming Deprecations
+
+### Bug Fixes
+
+### Public API Changes
+
+### People who contributed to this release:
+
+### Changelog
+
 ## 1.0.0 Release Notes
 
-Despite this version of `hnn-core` being marked as version `1.0.0`, this software 
+Despite this version of `hnn-core` being marked as version `1.0.0`, this software
 package has been stable for several years and is actively being used by many
 different scientists for ongoing research. We decided to release this as version `1.0.0`
 primarily to communicate that `hnn-core` is, and has been, ready for active use. It
