@@ -26,13 +26,13 @@ sys.path.append(str((curdir / "sphinxext").resolve()))
 # -- Project information -----------------------------------------------------
 
 project = "hnn-core"
-copyright = "2025, HNN Developers"
+copyright = "2026, HNN Developers"
 author = "HNN Developers"
 
 # -- Version handling --------------------------------------------------------
 
 # The short X.Y version
-version = "1.0.0"
+version = "1.1.0.dev0"
 release = version
 
 ### HTML theme version control
