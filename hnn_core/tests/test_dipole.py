@@ -457,6 +457,39 @@ def test_dipole_simulation_with_renamed_cells(fix_net_neymotin_2020):
     assert np.any(dpls[0].data["agg"] != 0)  # Check that dipole is not all zeros
 
 
+def test_dipole_layers_independent_of_cell_type_order(
+    fix_net_neymotin_2020, fix_default_params
+):
+    """Test that the L2/L5 dipoles do not depend on the order of ``cell_types``."""
+    template_net, _ = fix_net_neymotin_2020(mesh_shape=(2, 2))
+
+    def _simulate(order):
+        cell_types = {name: deepcopy(template_net.cell_types[name]) for name in order}
+        net = Network(
+            fix_default_params,
+            mesh_shape=(2, 2),
+            pos_dict=deepcopy(template_net.pos_dict),
+            cell_types=cell_types,
+        )
+        # Deterministic input to the L2 pyramidal cells only, with no connections,
+        # so only the L2 dipole should respond.
+        net.add_tonic_bias(amplitude={"L2_pyramidal": 2.0}, t0=5.0, tstop=30.0)
+        dpls = simulate_dipole(net, tstop=30.0, n_trials=1, baseline_correction=False)
+        return dpls[0]
+
+    default_order = ["L2_basket", "L2_pyramidal", "L5_basket", "L5_pyramidal"]
+    l5_first_order = ["L5_basket", "L5_pyramidal", "L2_basket", "L2_pyramidal"]
+    with pytest.warns(UserWarning, match="No baseline corr"):
+        dpl_default = _simulate(default_order)
+    with pytest.warns(UserWarning, match="No baseline corr"):
+        dpl_l5_first = _simulate(l5_first_order)
+
+    # the driven layer carries the larger dipole, whatever the order
+    assert np.abs(dpl_l5_first.data["L2"]).max() > np.abs(dpl_l5_first.data["L5"]).max()
+    for layer in ("agg", "L2", "L5"):
+        assert_allclose(dpl_l5_first.data[layer], dpl_default.data[layer])
+
+
 @requires_mpi4py
 @requires_psutil
 @pytest.mark.uses_mpi
