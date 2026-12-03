@@ -334,8 +334,18 @@ def _read_connectivity(net, conns_data):
                 else 1.0
             ),
             allow_autapses=conn_data["allow_autapses"],
-            probability=conn_data["probability"],
+            # The saved gid_pairs were already pruned according to the connection
+            # probability, so add them as they are instead of pruning them again.
+            probability=1.0,
         )
+        # Restore the attributes that describe the connection as it was defined,
+        # before pruning, rather than the pairs that are left after it.
+        conn = net.connectivity[-1]
+        conn["probability"] = conn_data["probability"]
+        conn["src_gids"] = set(conn_data["src_gids"])
+        conn["num_srcs"] = conn_data["num_srcs"]
+        conn["target_gids"] = set(conn_data["target_gids"])
+        conn["num_targets"] = conn_data["num_targets"]
 
 
 def _read_rec_arrays(net, rec_arrays_data, read_output):

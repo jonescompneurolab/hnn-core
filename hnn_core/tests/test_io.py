@@ -417,6 +417,49 @@ def test_network_serialization_metadata(fix_net_neymotin_2020, tmp_path):
     assert net_loaded.cell_types["L2_pyramidal"]["cell_metadata"]["layer"] == "2"
 
 
+def test_read_configuration_probabilistic_connections(fix_net_neymotin_2020, tmp_path):
+    """Test that connections with probability < 1 are not pruned again on read."""
+    net_original, _ = fix_net_neymotin_2020(reduced=True)
+    net_original.add_connection(
+        "L2_pyramidal",
+        "L5_pyramidal",
+        loc="proximal",
+        receptor="ampa",
+        weight=0.01,
+        delay=1.0,
+        lamtha=3.0,
+        probability=0.5,
+        conn_seed=0,
+    )
+    net_original.add_evoked_drive(
+        "evprox_sparse",
+        mu=10.0,
+        sigma=2.0,
+        numspikes=1,
+        location="proximal",
+        weights_ampa={"L5_pyramidal": 0.01},
+        probability=0.5,
+        conn_seed=1,
+    )
+
+    def _gid_pairs(net):
+        return [
+            {src: sorted(targets) for src, targets in conn["gid_pairs"].items()}
+            for conn in net.connectivity
+            if conn["probability"] < 1.0
+        ]
+
+    # Save and read back several times: each read must reproduce the saved
+    # connections exactly, rather than randomly pruning them again.
+    net_loaded = net_original
+    for cycle in range(3):
+        json_path = tmp_path / f"net_cycle{cycle}.json"
+        net_loaded.write_configuration(json_path)
+        net_loaded = read_network_configuration(json_path)
+        assert _gid_pairs(net_loaded) == _gid_pairs(net_original)
+        assert net_loaded == net_original
+
+
 def test_read_run_tutorial_json():
     """Test that the first tutorial Network for ERP can be loaded and ran without error."""
     net_url = (
