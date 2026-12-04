@@ -133,7 +133,6 @@ def _calculate_obj_fun(
     if is_batch:
         # The "batch" case only occurs if the solver is set to "cma"
         predicted_params = np.array(predicted_params).reshape(-1, len(initial_params))
-        logger.debug(predicted_params.shape)
         params_batch = {
             name: predicted_params[:, idx]
             for idx, name in enumerate(initial_params.keys())
