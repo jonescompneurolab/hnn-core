@@ -421,6 +421,9 @@ no version `0.7.0`, etc. Please enjoy the numerous additions!
 - Fixed crash from when `add_spike_train_drive` uses spikes that are not sorted,
   by [Austin E. Soplata][] in {gh}`1400`, identified by [Sourav Rajvi][].
 
+- Fixed drive arrow plotting issues: ensured arrow patches are clipped to axes boundaries during pan/zoom, prevented duplicate arrows, guide lines, and compounded y-limit expansion on repeated overlays, and ensured consistent arrow sizing and positioning across subplots in the 3x1 dipole layer template,
+  by [Ravi Bhatt][] in {gh}`1388`.
+
 ### Miscellaneous Changelog
 
 - For the published stable `1.0.0` version, all user-facing dependencies now have
@@ -1900,3 +1903,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [William Kang]: https://github.com/WilliamK112
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
+[Ravi Bhatt]: https://github.com/ravibhatt2406

@@ -23,8 +23,13 @@ from hnn_core.viz import (
     plot_drive_strength,
     _add_arrows_to_dipole,
     _collect_drive_arrow_markers,
+    _rescale_drive_arrows,
+    _get_drive_arrows,
+    _get_drive_guides,
+    _DRIVE_GUIDE_GID,
     NetworkPlotter,
 )
+from hnn_core.gui._viz_manager import _postprocess_template
 
 matplotlib.use("agg")
 
@@ -239,6 +244,230 @@ class TestDipoleViz:
         ymin, ymax = ax.get_ylim()
         assert ymin < 10.0
         assert ymax == 10.0
+
+    def test_plot_drive_arrows_clipping(self, fix_use_cached_sims):
+        """Test that drive arrows are clipped to axes boundaries during pan and zoom."""
+        net, dpls, _, _ = fix_use_cached_sims
+        _, ax = plt.subplots()
+        ax.set_xlim(0, 100)
+        ax.set_ylim(-10, 10)
+        _add_arrows_to_dipole(ax, net)
+
+        arrow_annotations = _get_drive_arrows(ax)
+        assert arrow_annotations
+        for ann in arrow_annotations:
+            assert ann.get_clip_box() == ax.bbox
+            assert ann.arrow_patch is not None
+            assert ann.arrow_patch.get_clip_box() == ax.bbox
+            assert ann.arrow_patch.get_clip_on() is True
+
+        guide_lines = _get_drive_guides(ax)
+        assert guide_lines
+        for line in guide_lines:
+            assert line.get_clip_on() is True
+
+        # Changing view limits (pan/zoom) must maintain clipping
+        ax.set_ylim(0, 20)
+        fig = ax.figure
+        fig.canvas.draw()
+        for ann in arrow_annotations:
+            assert ann.arrow_patch.get_clip_box() == ax.bbox
+
+        # Pan down so distal arrows are outside view; verify 0 pixel bleed in Agg buffer
+        ax.set_ylim(-20, 5)
+        fig.canvas.draw()
+        rgba = np.asarray(fig.canvas.buffer_rgba())
+        H, _, _ = rgba.shape
+        bbox = ax.bbox
+        y1_int = int(np.ceil(bbox.y1))
+        top_strip = rgba[0 : H - y1_int - 5, int(bbox.x0) : int(bbox.x1), :3]
+        assert not np.any(top_strip < 255)
+
+    def test_plot_drive_arrows_idempotent(self, fix_use_cached_sims):
+        """Test that repeated calls do not duplicate overlays or expand y-limits."""
+        net, dpls, _, _ = fix_use_cached_sims
+        _, ax = plt.subplots()
+        ax.set_xlim(0, 100)
+        ax.set_ylim(-10, 10)
+
+        _add_arrows_to_dipole(ax, net)
+        initial_ylim = ax.get_ylim()
+        n_lines = len(_get_drive_guides(ax))
+        n_arrows = len(_get_drive_arrows(ax))
+        assert n_lines > 0
+        assert n_arrows > 0
+
+        # Repeated call with same network is a no-op
+        _add_arrows_to_dipole(ax, net)
+        assert len(_get_drive_guides(ax)) == n_lines
+        assert len(_get_drive_arrows(ax)) == n_arrows
+        assert ax.get_ylim() == initial_ylim
+
+        # Calling via plot_dipole must also avoid duplicate overlays
+        plot_dipole(dpls[0], ax=ax, net=net, show_drive_arrows=True, show=False)
+        assert len(_get_drive_guides(ax)) == n_lines
+        assert len(_get_drive_arrows(ax)) == n_arrows
+
+        # Larger dipole data range triggers overlay update
+        larger_dpl = dpls[0].copy()
+        larger_dpl.data["agg"] = np.linspace(-50.0, 50.0, len(dpls[0].times))
+        plot_dipole(larger_dpl, ax=ax, net=net, show_drive_arrows=True, show=False)
+        assert len(_get_drive_guides(ax)) == n_lines
+        assert len(_get_drive_arrows(ax)) == n_arrows
+        new_ymin, new_ymax = ax.get_ylim()
+        assert new_ymax > initial_ylim[1]
+        assert new_ymin < initial_ylim[0]
+
+    def test_plot_drive_arrows_empty_markers_cleanup(self, fix_use_cached_sims):
+        """Test that networks without visible drive markers remove stale overlays."""
+        from hnn_core import neymotin_2020_model
+
+        net, dpls, _, _ = fix_use_cached_sims
+        _, ax = plt.subplots()
+        ax.set_xlim(0, 100)
+        ax.plot([0, 50, 100], [0, 5, 0], label="dipole_trace")
+
+        net_with_both = net.copy()
+        net_with_both.external_drives["evdist_test"] = {
+            "type": "evoked",
+            "location": "distal",
+            "dynamics": {"mu": 60.0},
+        }
+        _add_arrows_to_dipole(ax, net_with_both)
+
+        assert _get_drive_arrows(ax)
+        assert _get_drive_guides(ax)
+        padded_ylim = ax.get_ylim()
+
+        # Network without external drives clears existing overlays
+        net_no_drives = neymotin_2020_model()
+        net_no_drives.external_drives.clear()
+        _add_arrows_to_dipole(ax, net_no_drives)
+
+        assert len(_get_drive_arrows(ax)) == 0
+        assert len(_get_drive_guides(ax)) == 0
+
+        # Unrelated plot artists must be preserved
+        traces = [line for line in ax.lines if line.get_gid() != _DRIVE_GUIDE_GID]
+        assert len(traces) == 1
+        assert traces[0].get_label() == "dipole_trace"
+
+        # Base ylim must be restored and cached baseline removed
+        restored_ylim = ax.get_ylim()
+        assert not hasattr(ax, "_hnn_base_ylim")
+        assert restored_ylim[0] > padded_ylim[0]
+        assert restored_ylim[1] < padded_ylim[1]
+
+        # Stale guide lines must be removed even if arrows were already detached
+        _add_arrows_to_dipole(ax, net)
+        for ann in _get_drive_arrows(ax):
+            ann.remove()
+        assert len(_get_drive_arrows(ax)) == 0
+        assert len(_get_drive_guides(ax)) > 0
+        _add_arrows_to_dipole(ax, net_no_drives)
+        assert len(_get_drive_arrows(ax)) == 0
+        assert len(_get_drive_guides(ax)) == 0
+
+    def test_plot_drive_arrows_idempotency_repairs(self, fix_use_cached_sims):
+        """Test that modified guide line positions or arrow linewidth trigger overlay repair."""
+        net, dpls, _, _ = fix_use_cached_sims
+        _, ax = plt.subplots()
+        ax.set_xlim(0, 100)
+        ax.set_ylim(-10, 10)
+        _add_arrows_to_dipole(ax, net, arrow_width=3.0)
+
+        # Perturb guide line position
+        guides = _get_drive_guides(ax)
+        assert len(guides) > 0
+        original_x = guides[0].get_xdata()[0]
+        guides[0].set_xdata([999.0, 999.0])
+
+        _add_arrows_to_dipole(ax, net, arrow_width=3.0)
+        repaired_guides = _get_drive_guides(ax)
+        assert len(repaired_guides) == len(guides)
+        assert any(
+            np.isclose(line.get_xdata()[0], original_x) for line in repaired_guides
+        )
+        assert not any(
+            np.isclose(line.get_xdata()[0], 999.0) for line in repaired_guides
+        )
+
+        # Perturb arrow linewidth
+        arrows = _get_drive_arrows(ax)
+        assert len(arrows) > 0
+        arrows[0].arrow_patch.set_linewidth(1.0)
+
+        _add_arrows_to_dipole(ax, net, arrow_width=3.0)
+        repaired_arrows = _get_drive_arrows(ax)
+        assert len(repaired_arrows) == len(arrows)
+        assert all(
+            np.isclose(ann.arrow_patch.get_linewidth(), 3.0) for ann in repaired_arrows
+        )
+
+    def test_plot_drive_arrows_rescale_template(self, fix_use_cached_sims):
+        """Test that 3x1 template postprocessing unifies arrow geometry across subplots."""
+        net, dpls, _, _ = fix_use_cached_sims
+        fig, axes = plt.subplots(3, 1)
+
+        # Simulate L2 (small), L5 (medium), and aggregate (large) subplots
+        axes[0].set_ylim(-5, 5)
+        axes[0].set_xlim(0, 100)
+        axes[1].set_ylim(-30, 40)
+        axes[1].set_xlim(0, 100)
+        axes[2].set_ylim(-40, 60)
+        axes[2].set_xlim(0, 100)
+
+        for ax in axes:
+            _add_arrows_to_dipole(ax, net)
+
+        def get_arrow_lengths(ax):
+            return [abs(c.xy[1] - c.xyann[1]) for c in _get_drive_arrows(ax)]
+
+        def get_arrow_geom(ax):
+            return [(c.xy, c.xyann) for c in _get_drive_arrows(ax)]
+
+        # Empty axis handling in direct helper
+        empty_fig, empty_ax = plt.subplots()
+        _rescale_drive_arrows(empty_ax, (-10, 10))
+
+        lengths_before = [get_arrow_lengths(ax) for ax in axes]
+        assert lengths_before[0] != lengths_before[2]
+
+        _postprocess_template("Dipole Layers (3x1)", fig, idx=0)
+
+        y_lims = axes[0].get_ylim()
+        for ax in axes:
+            assert ax.get_ylim() == y_lims
+
+        lengths_after = [get_arrow_lengths(ax) for ax in axes]
+        assert len(lengths_after[0]) > 0
+        for ax_idx in (1, 2):
+            assert_allclose(lengths_after[ax_idx], lengths_after[0])
+
+        for ax in axes:
+            arrows = _get_drive_arrows(ax)
+            for ann in arrows:
+                if ann.xy[1] >= ann.xyann[1]:
+                    assert_allclose(ann.xyann[1], y_lims[0])
+                else:
+                    assert_allclose(ann.xyann[1], y_lims[1])
+                assert ann.arrow_patch.get_clip_box() == ax.bbox
+                assert ann.arrow_patch.get_clip_on() is True
+            assert len(_get_drive_guides(ax)) > 0
+
+        # Repeated calls to _add_arrows_to_dipole must remain stable
+        post_arrow_counts = [len(_get_drive_arrows(ax)) for ax in axes]
+        post_guide_counts = [len(_get_drive_guides(ax)) for ax in axes]
+        post_geom = [get_arrow_geom(ax) for ax in axes]
+
+        for ax in axes:
+            _add_arrows_to_dipole(ax, net)
+
+        for i, ax in enumerate(axes):
+            assert len(_get_drive_arrows(ax)) == post_arrow_counts[i]
+            assert len(_get_drive_guides(ax)) == post_guide_counts[i]
+            assert ax.get_ylim() == y_lims
+            assert get_arrow_geom(ax) == post_geom[i]
 
 
 class TestCellResponsePlotters:
