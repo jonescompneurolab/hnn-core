@@ -38,7 +38,7 @@ def calculate_csd2d(lfp_data, delta=1):
     ----------
     lfp_data : array, shape (n_channels, n_times)
         LFP data.
-    delta : int
+    delta : int | float, default=1
         Spacing between channels (um), scales the CSD.
 
     Returns
@@ -241,24 +241,24 @@ class ExtracellularArray:
     ----------
     positions : tuple | list of tuple
         The (x, y, z) coordinates (in um) of the extracellular electrodes.
-    conductivity : float
+    conductivity : float, default=0.3
         Extracellular conductivity, in S/m, of the assumed infinite,
         homogeneous volume conductor that the cell and electrode are in.
-    method : str
+    method : str, default='psa'
         Approximation to use. ``'psa'`` (point source approximation) treats
         each segment junction as a point extracellular current source.
         ``'lsa'`` (line source approximation) treats each segment as a line
         source of current, which extends from the previous to the next segment
         center point: /---x---/, where x is the current segment flanked by /.
-    min_distance : float (default: 0.5; unit: um)
+    min_distance : float, default=0.5
         To avoid numerical errors in calculating potentials, apply a minimum
-        distance limit between the electrode contacts and the active neuronal
+        distance limit (in um) between the electrode contacts and the active neuronal
         membrane elements that act as sources of current. The default value of
         0.5 um corresponds to 1 um diameter dendrites.
-    times : array-like, shape (n_times,) | None
+    times : array-like, shape (n_times,), optional
         Optionally, provide precomputed voltage sampling times for electrodes
         at `positions`.
-    voltages : array-like, shape (n_trials, n_electrodes, n_times) | None
+    voltages : array-like, shape (n_trials, n_electrodes, n_times), optional
         Optionally, provide precomputed voltages for electrodes at
         ``positions``.
 
@@ -475,8 +475,8 @@ class ExtracellularArray:
 
         Returns
         -------
-        extracellular_copy : instance of ExtraCellularArray
-            The modified ExtraCellularArray instance.
+        extracellular_copy : instance of ExtracellularArray
+            The modified ExtracellularArray instance.
         """
         for n_trial in range(len(self)):
             for n_contact in range(self.n_contacts):
@@ -507,31 +507,35 @@ class ExtracellularArray:
 
         Parameters
         ----------
-        trial_no : int | list of int | slice
+        trial_no : int | list of int | slice, optional
             Trial number(s) to plot
-        contact_no : int | list of int | slice
+        contact_no : int | list of int | slice, optional
             Electrode contact number(s) to plot
-        ax : instance of matplotlib figure | None
+        tmin : float, optional
+            Start time of the plot (in ms). If None, plots from the start.
+        tmax : float, optional
+            End time of the plot (in ms). If None, plots to the end.
+        ax : instance of matplotlib figure, optional
             The matplotlib axis
-        decim : int | list of int | None (default)
+        decim : int | list of int, optional
             Optional (integer) factor by which to decimate the raw dipole
             traces. The SciPy function :func:`~scipy.signal.decimate` is used,
             which recommends values <13. To achieve higher decimation factors,
             a list of ints can be provided. These are applied successively.
-        color : string | array of floats | matplotlib.colors.ListedColormap
+        color : string | array of floats | matplotlib.colors.ListedColormap, default='cividis'
             The color to use for plotting (optional). The usual Matplotlib
             standard color strings may be used (e.g., 'b' for blue). A color
             can also be defined as an RGBA-quadruplet, or an array of
             RGBA-values (one for each electrode contact trace to plot). An
             instance of :class:`~matplotlib.colors.ListedColormap` may also be
             provided.
-        voltage_offset : float | None (optional)
+        voltage_offset : float, default=50
             Amount to offset traces by on the voltage-axis. Useful for plotting
             laminar arrays.
-        voltage_scalebar : float | None (optional)
+        voltage_scalebar : float, default=200
             Height, in units of uV, of a scale bar to plot in the top-left
             corner of the plot.
-        show : bool
+        show : bool, default=True
             If True, show the figure
 
         Returns
@@ -586,23 +590,23 @@ class ExtracellularArray:
 
         Parameters
         ----------
-        vmin: float, optional
+        vmin : float, optional
             lower bound of the color axis.
-            Will be set automatically of None.
-        vmax: float, optional
+            Will be set automatically if None.
+        vmax : float, optional
             upper bound of the color axis.
-            Will be set automatically of None.
-        sink : str
-            If set to 'blue' or 'b', plots sinks in blue and sources in red,
-            if set to 'red' or 'r', sinks plotted in red and sources blue.
-        interpolation : str | None
+            Will be set automatically if None.
+        interpolation : str | None, default='spline'
             If 'spline', will smoothen the CSD using spline method,
             if None, no smoothing will be applied.
-        colorbar : bool
+        sink : str, default='b'
+            If set to 'blue' or 'b', plots sinks in blue and sources in red,
+            if set to 'red' or 'r', sinks plotted in red and sources blue.
+        colorbar : bool, default=True
             If the colorbar is presented.
-        ax : instance of matplotlib figure | None
+        ax : instance of matplotlib figure, optional
             The matplotlib axis.
-        show : bool
+        show : bool, default=True
             If True, show the plot.
 
         Returns
@@ -636,7 +640,8 @@ class ExtracellularArray:
 
         Returns
         -------
-        dictionary form of an object of ExtracellularArray class.
+        rec_array_data : dict
+            Dictionary form of an object of ExtracellularArray class.
         """
         rec_array_data = dict()
         rec_array_data["positions"] = self.positions
