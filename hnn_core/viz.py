@@ -645,17 +645,24 @@ def plot_spikes_hist(
         trial_idx = [trial_idx]
     _validate_type(trial_idx, list, "trial_idx", "int, list of int")
 
-    # Extract desired trials
-    if len(cell_response._spike_times[0]) > 0:
-        spike_times = np.concatenate(
-            np.array(cell_response._spike_times, dtype=object)[trial_idx]
-        )
-        spike_types_data = np.concatenate(
-            np.array(cell_response._spike_types, dtype=object)[trial_idx]
-        )
-    else:
-        spike_times = np.array([])
-        spike_types_data = np.array([])
+    # Extract desired trials. Every requested trial must be included, including when
+    # some trials (e.g., the first one) have no spikes.
+    spike_times = np.array(
+        [
+            spike_time
+            for idx in trial_idx
+            for spike_time in cell_response._spike_times[idx]
+        ],
+        dtype=float,
+    )
+    spike_types_data = np.array(
+        [
+            spike_type
+            for idx in trial_idx
+            for spike_type in cell_response._spike_types[idx]
+        ],
+        dtype=str,
+    )
 
     unique_types = np.unique(spike_types_data)
     spike_types_mask = {
@@ -718,8 +725,11 @@ def plot_spikes_hist(
 
     if len(cell_response.times) > 0:
         bins = np.linspace(0, cell_response.times[-1], 50)
+    elif len(spike_times) > 0:
+        bins = np.linspace(0, spike_times.max(), 50)
     else:
-        bins = np.linspace(0, max(spike_times), 50)
+        # Nothing will be plotted, but there is no time range to build bins from
+        bins = 50
 
     # Create dictionary to aggregate spike times that have the same spike_label
     spike_type_times = {

@@ -929,6 +929,67 @@ class TestCellResponsePlotters:
         _check_inverted_spike_axes(fig)
 
 
+def _hist_count(fig):
+    """Total number of spikes drawn across all histogram axes of a figure."""
+    return sum(patch.get_height() for ax in fig.axes for patch in ax.patches)
+
+
+_HIST_CELL_TYPES = ["L2_basket", "L2_pyramidal", "L5_basket", "L5_pyramidal"]
+
+
+@pytest.mark.parametrize("with_times", [True, False])
+def test_spikes_hist_empty_first_trial(with_times):
+    """Spikes are plotted even when the first trial has none."""
+    kwargs = dict(times=np.arange(0, 100.025, 0.025)) if with_times else dict()
+    cell_response = CellResponse(
+        cell_type_names=_HIST_CELL_TYPES,
+        spike_times=[[], [10.0, 20.0], [30.0]],
+        spike_gids=[[], [0, 1], [0]],
+        spike_types=[[], ["evprox1", "evprox1"], ["evdist1"]],
+        **kwargs,
+    )
+
+    # all trials
+    fig = cell_response.plot_spikes_hist(show=False)
+    assert _hist_count(fig) == 3
+    assert {text.get_text() for text in fig.axes[0].get_legend().get_texts()} == {
+        "evprox1",
+        "evdist1",
+    }
+    # a single non-empty trial, and a subset of trials
+    assert _hist_count(cell_response.plot_spikes_hist(trial_idx=1, show=False)) == 2
+    fig = cell_response.plot_spikes_hist(trial_idx=[0, 2], show=False)
+    assert _hist_count(fig) == 1
+    # only the empty trial
+    assert _hist_count(cell_response.plot_spikes_hist(trial_idx=0, show=False)) == 0
+    plt.close("all")
+
+
+@pytest.mark.parametrize("with_times", [True, False])
+def test_spikes_hist_no_spikes(with_times):
+    """A CellResponse without any spikes produces an empty histogram (gh-645)."""
+    kwargs = dict(times=np.arange(0, 100.025, 0.025)) if with_times else dict()
+    cell_response = CellResponse(
+        cell_type_names=_HIST_CELL_TYPES,
+        spike_times=[[], []],
+        spike_gids=[[], []],
+        spike_types=[[], []],
+        **kwargs,
+    )
+    assert _hist_count(cell_response.plot_spikes_hist(show=False)) == 0
+
+    # an empty trial selected out of a CellResponse that does contain spikes
+    cell_response = CellResponse(
+        cell_type_names=_HIST_CELL_TYPES,
+        spike_times=[[5.0], []],
+        spike_gids=[[0], []],
+        spike_types=[["evprox1"], []],
+        **kwargs,
+    )
+    assert _hist_count(cell_response.plot_spikes_hist(trial_idx=1, show=False)) == 0
+    plt.close("all")
+
+
 def _fake_click(fig, ax, point, button=1):
     """Fake a click at a point within axes."""
     x, y = ax.transData.transform_point(point)
