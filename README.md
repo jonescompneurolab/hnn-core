@@ -66,21 +66,17 @@ online in the cloud, either using Google CoLab notebooks or using the [Neuroscie
 Portal](https://www.nsgportal.org/).
 
 To install HNN locally, see our [Installation Guide][] located at the [HNN Textbook
-website][]. The easiest way to install `hnn-core` with the all its dependencies on Mac,
-Linux, or Windows (using "Windows Subsystem for Linux"), is to first install the
-[Anaconda Python Distribution](https://www.anaconda.com/download/success) and then run
-the following commands:
+website][]. The easiest way to install `hnn-core` with all its dependencies on Mac,
+Linux, or Windows (using "Windows Subsystem for Linux") is to use `pip`:
 
 ```
-conda create -y -q -n hnn-core-env python=3.12
-conda activate hnn-core-env
-conda install hnn-core-all -c jonescompneurolab -c conda-forge
+pip install -U "hnn-core[all]"
 ```
 
-Our Anaconda packages currently only support Python 3.12. However, installing `hnn-core`
-through `pip` currently supports **Python 3.9 through 3.13**, inclusively. Please see
-our [Installation Guide][] for detailed instructions on the various ways you can install
-HNN.
+Installing `hnn-core` through `pip` currently supports **Python 3.9 through 3.14**,
+inclusively. Please see our [Installation Guide][] for detailed instructions on the
+various ways you can install HNN, including `uv`, `conda` environments, and source
+installs.
 
 # Usage
 
