@@ -40,7 +40,12 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Sahil Kumar][]
+
 ### Changelog
+
+- Fix parameter docstrings in `extracellular.py`,
+  by [Sahil Kumar][] in {gh}`1424`.
 
 ## 1.0.0 Release Notes
 
@@ -1900,3 +1905,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [William Kang]: https://github.com/WilliamK112
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
+[Sahil Kumar]: https://github.com/sahil07-rg
