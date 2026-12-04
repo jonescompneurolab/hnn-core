@@ -155,7 +155,7 @@ def _get_mpi_env(autoload_mpi_library=True, mpi_lib_path=None):
         NEURON should load. This file path will be passed to NEURON via the
         'MPI_LIB_NRN_PATH' environment variable. If provided, 'autoload_mpi_library' is
         forced to False and 'MPI_LIB_NRN_PATH' will be overwritten if it has already
-        been set in your environment. Note that we do not validate the whether the file
+        been set in your environment. Note that we do not validate whether the file
         is correct or will work with NEURON.
     """
     my_env = os.environ.copy()
@@ -178,7 +178,7 @@ def _get_mpi_env(autoload_mpi_library=True, mpi_lib_path=None):
     # the latter is a linker script that points to the former.
     #
     # We face two problems:
-    # 1. Firstly, Python wheels cannot ship true symlinks, and so the "openmpi"'s
+    # 1. Firstly, Python wheels cannot ship true symlinks, so the "openmpi" package's
     #   packaged libmpi.so / libmpi.dylib files are instead "linker scripts" that
     #   consist simply of text that redirect to the proper file.
     # 2. The second problem is that NEURON's MPI code uses C's "dlopen" to load the
@@ -198,7 +198,7 @@ def _get_mpi_env(autoload_mpi_library=True, mpi_lib_path=None):
     #   library file (either libmpi.so.<number> or libmpi.<number>.dylib), then set the
     #   "MPI_LIB_NRN_PATH" environment variable to that file.
     #
-    # I've manually inspected all the linux x86_64 and macox arm64 wheels in
+    # I've manually inspected all the Linux x86_64 and macOS arm64 wheels in
     # https://pypi.org/project/openmpi/#history and verified that the filenames are
     # always the same for their respective OS's, so the regex should always work. It
     # is extremely unlikely that the filenames will change in the future.
@@ -261,7 +261,7 @@ def run_subprocess(
 
     # each loop while waiting will involve two Queue.get() timeouts, each
     # 0.01s. This calculation will error on the side of a longer timeout
-    # than is specified because more is done each loop that just Queue.get()
+    # than is specified because more is done each loop than just Queue.get()
     timeout_cycles = timeout / 0.02
 
     ## Maybe leaving this print for debugging purposes
@@ -280,7 +280,7 @@ def run_subprocess(
     threads_started = False
 
     try:
-        ## Timing subproces
+        ## Timing subprocess
         t_start = time.time()
         proc = Popen(command, stdin=PIPE, stdout=PIPE, stderr=PIPE, *args, **kwargs)
 
@@ -300,11 +300,11 @@ def run_subprocess(
         data_received = False
         sent_network = False
         count_since_last_output = 0
-        ## Keep track of the process is still running
+        ## Keep track of whether the process is still running
         stay_alive_interval = 60.0
         last_alive_t = time.time()
 
-        ## Wait for NEURON starts and sends first response
+        ## Wait for NEURON to start and send its first response
         first_output_received = False
         t_start = time.time()
 
@@ -394,7 +394,7 @@ def run_subprocess(
             # Currently, any forced timeout errors are disabled.
             if not child_terminated and count_since_last_output > timeout_cycles:
                 if sent_network:
-                    # nrniv child is computing silently ,dont timeout
+                    # nrniv child is computing silently; don't time out
                     # Print feedback to user the process is still running
                     t_now = time.time()
                     if t_now - last_alive_t >= stay_alive_interval:
@@ -1103,7 +1103,7 @@ class MPIBackend(object):
         NEURON should load. This file path will be passed to NEURON via the
         'MPI_LIB_NRN_PATH' environment variable. If provided, 'autoload_mpi_library' is
         forced to False and 'MPI_LIB_NRN_PATH' will be overwritten if it has already
-        been set in your environment. Note that we do not validate the whether the file
+        been set in your environment. Note that we do not validate whether the file
         is correct or will work with NEURON.
 
     Attributes
