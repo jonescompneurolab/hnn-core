@@ -101,6 +101,51 @@ def test_parameter_validation():
     with pytest.raises(ValueError, match="'record_isec' parameter"):
         BatchSimulate(set_params=lambda x: x, record_isec="invalid")
 
+    with pytest.raises(ValueError, match="'record_ca' parameter"):
+        BatchSimulate(set_params=lambda x: x, record_ca="invalid")
+
+
+def test_save_calcium(fix_net_calcium, tmp_path):
+    """Test that calcium concentrations are recorded and saved when requested."""
+    net, _ = fix_net_calcium(reduced=True)
+    net.add_evoked_drive(
+        "evprox",
+        mu=5.0,
+        sigma=1.0,
+        numspikes=1,
+        location="proximal",
+        weights_ampa={"L5_pyramidal": 0.01},
+    )
+
+    def set_params(net, params):
+        net.external_drives["evprox"]["dynamics"]["mu"] = params["mu"]
+
+    batch_simulation = BatchSimulate(
+        set_params=set_params,
+        net=net,
+        tstop=10.0,
+        save_folder=tmp_path,
+        save_outputs=True,
+        save_calcium=True,
+        record_ca="soma",
+    )
+    results = batch_simulation.run({"mu": [5.0]}, n_jobs=1, verbose=False)
+
+    calcium = results["simulated_data"][0][0]["calcium"]
+    assert len(calcium) == 1  # one trial
+    recorded = {
+        gid: sections for gid, sections in calcium[0].items() if len(sections) > 0
+    }
+    # the L5 pyramidal somata of the calcium model have a calcium concentration
+    assert set(recorded) == set(net.gid_ranges["L5_pyramidal"])
+    for sections in recorded.values():
+        assert list(sections) == ["soma"]
+        assert len(sections["soma"]) > 0
+
+    # the calcium traces are also written to file
+    loaded = batch_simulation.load_results(tmp_path / "sim_run_0-1.npz")
+    assert loaded["calcium"][0][0].keys() == calcium[0].keys()
+
 
 def test_generate_param_combinations(batch_simulate_instance, param_grid):
     """Test generating parameter combinations."""
