@@ -2696,6 +2696,129 @@ class TestPickConnection:
         assert len(indices) == expected
 
 
+class TestRemoveConnection:
+    """Tests for Network.remove_connection."""
+
+    @staticmethod
+    def _snapshot(net):
+        """Return state that remove_connection must never modify."""
+        return (
+            deepcopy(net.gid_ranges),
+            deepcopy(net.pos_dict),
+            list(net.external_drives.keys()),
+            net._n_gids,
+        )
+
+    def test_remove_by_single_index(self, base_network):
+        """Removing by index drops only that entry and keeps order."""
+        net, _ = deepcopy(base_network)
+        original = list(net.connectivity)
+        snapshot = self._snapshot(net)
+
+        removed = net.remove_connection(2)
+
+        assert removed == [original[2]]
+        assert net.connectivity == original[:2] + original[3:]
+        assert self._snapshot(net) == snapshot
+
+    def test_remove_by_index_list(self, base_network):
+        """Removing by a list of indices, in any order, with duplicates."""
+        net, _ = deepcopy(base_network)
+        original = list(net.connectivity)
+
+        removed = net.remove_connection([4, 0, 4])
+
+        assert removed == [original[0], original[4]]
+        expected = [conn for idx, conn in enumerate(original) if idx not in (0, 4)]
+        assert net.connectivity == expected
+
+    def test_remove_by_numpy_index(self, base_network):
+        """NumPy integers (e.g., from np.where) are accepted as indices."""
+        net, _ = deepcopy(base_network)
+        original = list(net.connectivity)
+
+        net.remove_connection(np.int64(1))
+
+        assert net.connectivity == original[:1] + original[2:]
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            dict(src_gids="L2_basket"),
+            dict(target_gids="L2_pyramidal", receptor="gabaa"),
+            dict(loc=["proximal", "distal"]),
+            dict(src_gids="evprox1"),
+            dict(receptor="nmda"),
+        ],
+    )
+    def test_remove_by_pick_args(self, base_network, kwargs):
+        """Search parameters remove exactly what pick_connection returns."""
+        net, _ = deepcopy(base_network)
+        original = list(net.connectivity)
+        snapshot = self._snapshot(net)
+        picked = pick_connection(net, **kwargs)
+        assert len(picked) > 0  # make sure the test is meaningful
+
+        removed = net.remove_connection(**kwargs)
+
+        assert removed == [original[idx] for idx in picked]
+        assert net.connectivity == [
+            conn for idx, conn in enumerate(original) if idx not in picked
+        ]
+        assert pick_connection(net, **kwargs) == []
+        # removing a drive's connection must not remove the drive or its GIDs
+        assert self._snapshot(net) == snapshot
+
+    def test_no_match_warns(self, base_network):
+        """A search that matches nothing warns and changes nothing."""
+        net, _ = deepcopy(base_network)
+        original = list(net.connectivity)
+
+        with pytest.warns(UserWarning, match="No connections matched"):
+            removed = net.remove_connection(
+                src_gids="L5_basket", target_gids="L2_pyramidal"
+            )
+
+        assert removed == []
+        assert net.connectivity == original
+
+    def test_invalid_inputs(self, base_network):
+        """Bad arguments raise and leave connectivity untouched."""
+        net, _ = deepcopy(base_network)
+        original = list(net.connectivity)
+        n_conns = len(original)
+
+        with pytest.raises(ValueError, match="No connections specified"):
+            net.remove_connection()
+        with pytest.raises(ValueError, match="cannot be combined"):
+            net.remove_connection(0, receptor="ampa")
+        with pytest.raises(IndexError, match="conn_idx must be between"):
+            net.remove_connection(n_conns)
+        with pytest.raises(IndexError, match="conn_idx must be between"):
+            net.remove_connection(-1)
+        # one bad index in a list must not cause a partial removal
+        with pytest.raises(IndexError, match="conn_idx must be between"):
+            net.remove_connection([0, n_conns])
+        with pytest.raises(TypeError, match="conn_idx must be an int"):
+            net.remove_connection("0")
+        with pytest.raises(TypeError, match="conn_idx must be an int"):
+            net.remove_connection(True)
+        with pytest.raises(TypeError, match="conn_idx must be an int"):
+            net.remove_connection([0, 1.0])
+        with pytest.raises(ValueError, match="Invalid value for the 'receptor'"):
+            net.remove_connection(receptor="bad")
+
+        assert net.connectivity == original
+
+    def test_simulate_after_removal(self, base_network):
+        """A network still simulates after a connection is removed."""
+        net, _ = deepcopy(base_network)
+        net.remove_connection(src_gids="L2_basket", target_gids="L2_basket")
+        assert pick_connection(net, src_gids="L2_basket", target_gids="L2_basket") == []
+        dpls = simulate_dipole(net, tstop=10.0, dt=0.5, n_trials=1)
+        assert len(dpls[0].times) > 0
+
+
 def test_rename_cell_types(base_network, fix_load_featureful_tmp_path):
     """Tests renaming cell function"""
     net1, params = deepcopy(base_network)
