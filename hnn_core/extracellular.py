@@ -539,22 +539,25 @@ class ExtracellularArray:
         fig : instance of plt.fig
             The matplotlib figure handle into which time series were plotted.
         """
-        if trial_no is None:
-            plot_data = self.voltages
-        elif isinstance(trial_no, (list, tuple, int, slice)):
-            plot_data = self.voltages[trial_no,]
-        else:
+        # plot_data keeps the shape (n_trials, n_contacts, n_times): a single int
+        # index is turned into a list so that it does not drop its axis.
+        plot_data = self.voltages
+        if isinstance(trial_no, (list, tuple, int, slice)):
+            if isinstance(trial_no, (int, tuple)):
+                trial_no = list(np.atleast_1d(trial_no))
+            plot_data = plot_data[trial_no]
+        elif trial_no is not None:
             raise ValueError(f"unknown trial number type, got {trial_no}")
 
+        contact_labels, _ = _get_laminar_z_coords(self.positions)
+
         if isinstance(contact_no, (list, tuple, int, slice)):
-            plot_data = plot_data[
-                :,
-                contact_no,
-            ]
+            if isinstance(contact_no, (int, tuple)):
+                contact_no = list(np.atleast_1d(contact_no))
+            plot_data = plot_data[:, contact_no]
+            contact_labels = contact_labels[contact_no]
         elif contact_no is not None:
             raise ValueError(f"unknown contact number type, got {contact_no}")
-
-        contact_labels, _ = _get_laminar_z_coords(self.positions)
 
         for trial_data in plot_data:
             fig = plot_laminar_lfp(

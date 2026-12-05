@@ -351,3 +351,61 @@ def test_extracellular_viz(fix_net_model, request):
         "for CSD.",
     ):
         net.rec_arrays["arr1"].plot_csd(show=False, sink="g")
+
+
+@pytest.mark.parametrize(
+    "trial_no, contact_no, expected_trials, expected_contacts",
+    [
+        (None, None, [0, 1, 2], [0, 1, 2, 3]),
+        (1, None, [1], [0, 1, 2, 3]),
+        ([0, 2], None, [0, 2], [0, 1, 2, 3]),
+        ((0, 2), None, [0, 2], [0, 1, 2, 3]),
+        (slice(1, 3), None, [1, 2], [0, 1, 2, 3]),
+        (None, 2, [0, 1, 2], [2]),
+        (None, [1, 3], [0, 1, 2], [1, 3]),
+        (None, slice(0, 2), [0, 1, 2], [0, 1]),
+        (1, [1, 3], [1], [1, 3]),
+        ([0, 2], 3, [0, 2], [3]),
+    ],
+)
+def test_plot_lfp_trial_and_contact_selection(
+    trial_no, contact_no, expected_trials, expected_contacts
+):
+    """Test that plot_lfp plots exactly the requested trials and contacts."""
+    depths = [0.0, 100.0, 200.0, 300.0]
+    positions = [(0, 0, z) for z in depths]
+    times = np.arange(0.0, 5.0, 0.5)
+    # give every (trial, contact) trace a distinct value
+    voltages = [
+        [np.full(len(times), 10.0 * trial + contact) for contact in range(4)]
+        for trial in range(3)
+    ]
+    rec_arr = ExtracellularArray(positions, times=times, voltages=voltages)
+
+    # Without offsets, every plotted trace equals the recorded voltages
+    _, ax = plt.subplots()
+    rec_arr.plot_lfp(
+        trial_no=trial_no,
+        contact_no=contact_no,
+        ax=ax,
+        voltage_offset=None,
+        voltage_scalebar=None,
+        show=False,
+    )
+    plotted = [line.get_ydata() for line in ax.lines]
+    expected = [
+        voltages[trial][contact]
+        for trial in expected_trials
+        for contact in expected_contacts
+    ]
+    assert len(plotted) == len(expected)
+    for plotted_trace, expected_trace in zip(plotted, expected):
+        assert_allclose(plotted_trace, expected_trace)
+    plt.close("all")
+
+    # With offsets, the depth labels match the plotted contacts
+    _, ax = plt.subplots()
+    rec_arr.plot_lfp(trial_no=trial_no, contact_no=contact_no, ax=ax, show=False)
+    assert len(ax.get_yticks()) == len(expected_contacts)
+    assert ax.get_yticklabels()[0].get_text() == str(depths[expected_contacts[0]])
+    plt.close("all")
