@@ -1039,13 +1039,19 @@ def propagate_hnn_core_logs(request):
     are not printed twice when an application configures the root logger. Tests that
     do not request ``caplog`` keep that production setting.
     """
+    # This fixture is autouse=True, so it runs for every test. Most tests do not
+    # care about log records; leave library logging unchanged in that case.
     if "caplog" not in request.fixturenames:
         yield
         return
+    # pytest's caplog collects records from the *root* logger. With the default
+    # propagate=False, hnn_core messages stay on the package logger only and
+    # caplog would miss them even though stdout still shows output.
     logger = logging.getLogger("hnn_core")
     propagate = logger.propagate
     logger.propagate = True
     yield
+    # Do not leak propagate=True into later tests.
     logger.propagate = propagate
 
 
