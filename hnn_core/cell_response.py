@@ -4,6 +4,7 @@
 #          Ryan Thorpe <ryan_thorpe@brown.edu>
 #          Mainak Jas <mjas@mgh.harvard.edu>
 
+import os
 from glob import glob
 from warnings import warn
 
@@ -810,8 +811,9 @@ class CellResponse(object):
         fname : str
             String format (e.g., 'spk_%d.txt' or 'spk_{0}.txt') of the
             path to the output spike file(s). If no string format
-            is provided, the trial index will be automatically
-            appended to the file name.
+            is provided and there is more than one trial, the trial
+            index will be automatically appended to the file name
+            (e.g., 'spk.txt' becomes 'spk_0.txt', 'spk_1.txt', ...).
 
         Outputs
         -------
@@ -826,10 +828,12 @@ class CellResponse(object):
         try:
             fname % 0
         except TypeError:
-            fname.format(0)
             old_style = False
-        except TypeError:
-            fname.replace(".txt", "_%d.txt")
+            if fname.format(0) == fname and len(self._spike_times) > 1:
+                # no format string, so append the trial index to the name, so
+                # that each trial is written to its own file
+                root, ext = os.path.splitext(fname)
+                fname = root + "_{0}" + ext
 
         for trial_idx in range(len(self._spike_times)):
             if old_style:
