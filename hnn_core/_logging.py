@@ -30,11 +30,13 @@ logger.addHandler(logging.NullHandler())
 
 
 class _StdoutHandler(logging.StreamHandler):
-    """Handler writing to whatever ``sys.stdout`` is at the time of each message.
+    """Handler that writes to whatever ``sys.stdout`` is when each message is emitted.
 
-    Looking ``sys.stdout`` up when emitting (like ``print`` does), instead of
-    keeping the stream that existed at import time, means that output redirection
-    (e.g. by the GUI or by ``contextlib.redirect_stdout``) keeps working.
+    A normal ``StreamHandler`` keeps the stream object from construction time, so
+    output redirection after import (e.g. the GUI or
+    ``contextlib.redirect_stdout``) would not affect log messages while ``print()``
+    still follows the new stdout. Resolving ``sys.stdout`` on each emit matches
+    ``print()`` and keeps redirects working.
     """
 
     def __init__(self, level=logging.NOTSET):
