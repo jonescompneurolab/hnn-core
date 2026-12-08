@@ -23,7 +23,7 @@ from IPython.display import IFrame
 from ipywidgets import Tab, Text, link
 
 import hnn_core
-from hnn_core import Dipole, Network, simulate_dipole
+from hnn_core import Dipole, Network, neymotin_2020_model, simulate_dipole
 from hnn_core.gui import HNNGUI
 from hnn_core.gui._data_store import data_store
 from hnn_core.gui._viz_manager import (
@@ -356,6 +356,35 @@ def test_gui_smart_gains_upload_connectivity(setup_reduced_gui):
     logs = [msg["text"] for msg in gui._log_out.outputs]
     compiled_log_text = "\n".join(logs)
     assert "uses custom synaptic gain values" in compiled_log_text
+
+    plt.close("all")
+
+
+def test_gui_upload_connectivity_missing_connection_type(setup_reduced_gui, tmp_path):
+    """Test uploading a Network that lacks a type of connection to the GUI."""
+    gui = setup_reduced_gui
+
+    net = neymotin_2020_model(mesh_shape=(3, 3))
+    # remove all inhibitory-to-inhibitory connections
+    i_i_conn_indices = pick_connection(
+        net,
+        src_gids=["L2_basket", "L5_basket"],
+        target_gids=["L2_basket", "L5_basket"],
+    )
+    for conn_idx in sorted(i_i_conn_indices, reverse=True):
+        del net.connectivity[conn_idx]
+    net.set_global_synaptic_gains(e_e=0.5)
+
+    fname = tmp_path / "net_no_i_i.json"
+    write_network_configuration(net, fname)
+    gui._simulate_upload_connectivity(fname)
+
+    # the global gains present in the Network are loaded, and the gain of the
+    # missing connection type falls back to its default
+    assert {
+        gain_type: widget.value for gain_type, widget in gui.global_gain_widgets.items()
+    } == {"e_e": 0.5, "e_i": 1.0, "i_e": 1.0, "i_i": 1.0}
+    assert _conn_widget_lookup(gui, "L2_basket", "L2_basket") is None
 
     plt.close("all")
 
