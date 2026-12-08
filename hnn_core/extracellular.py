@@ -255,10 +255,10 @@ class ExtracellularArray:
         distance limit (in um) between the electrode contacts and the active neuronal
         membrane elements that act as sources of current. The default value of
         0.5 um corresponds to 1 um diameter dendrites.
-    times : array-like, shape (n_times,), optional
+    times : array-like, shape (n_times,) | None, default=None
         Optionally, provide precomputed voltage sampling times for electrodes
         at `positions`.
-    voltages : array-like, shape (n_trials, n_electrodes, n_times), optional
+    voltages : array-like, shape (n_trials, n_electrodes, n_times) | None, default=None
         Optionally, provide precomputed voltages for electrodes at
         ``positions``.
 
@@ -507,17 +507,17 @@ class ExtracellularArray:
 
         Parameters
         ----------
-        trial_no : int | list of int | slice, optional
+        trial_no : int | list of int | slice | None, default=None
             Trial number(s) to plot
-        contact_no : int | list of int | slice, optional
+        contact_no : int | list of int | slice | None, default=None
             Electrode contact number(s) to plot
-        tmin : float, optional
+        tmin : float | None, default=None
             Start time of the plot (in ms). If None, plots from the start.
-        tmax : float, optional
+        tmax : float | None, default=None
             End time of the plot (in ms). If None, plots to the end.
-        ax : instance of matplotlib figure, optional
+        ax : instance of matplotlib figure | None, default=None
             The matplotlib axis
-        decim : int | list of int, optional
+        decim : int | list of int | None, default=None
             Optional (integer) factor by which to decimate the raw dipole
             traces. The SciPy function :func:`~scipy.signal.decimate` is used,
             which recommends values <13. To achieve higher decimation factors,
@@ -590,10 +590,10 @@ class ExtracellularArray:
 
         Parameters
         ----------
-        vmin : float, optional
+        vmin : float | None, default=None
             lower bound of the color axis.
             Will be set automatically if None.
-        vmax : float, optional
+        vmax : float | None, default=None
             upper bound of the color axis.
             Will be set automatically if None.
         interpolation : str | None, default='spline'
@@ -601,10 +601,10 @@ class ExtracellularArray:
             if None, no smoothing will be applied.
         sink : str, default='b'
             If set to 'blue' or 'b', plots sinks in blue and sources in red,
-            if set to 'red' or 'r', sinks plotted in red and sources blue.
+            if set to 'red' or 'r', plots sinks in red and sources in blue.
         colorbar : bool, default=True
             If the colorbar is presented.
-        ax : instance of matplotlib figure, optional
+        ax : instance of matplotlib figure | None, default=None
             The matplotlib axis.
         show : bool, default=True
             If True, show the plot.
