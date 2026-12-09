@@ -40,7 +40,14 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Austin E. Soplata][]
+
 ### Changelog
+
+- Add shared AI-agent configuration (`AGENTS.md`, a `CLAUDE.md` stub, and a pull
+  request review checklist in `.github/instructions/code-review.instructions.md`), and
+  document how developers can add their own local-only AI configuration, by
+  [Austin E. Soplata][] in {gh}`XXXX`.
 
 ## 1.0.0 Release Notes
 
