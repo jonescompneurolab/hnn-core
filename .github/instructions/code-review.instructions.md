@@ -6,7 +6,7 @@ excludeAgent: "coding-agent"
 # Pull request review instructions
 
 For AI agents reviewing `hnn-core` pull requests. Besides normal bug finding, every
-review must answer the six questions below, under these headings, in this order. Judge
+review must answer the seven questions below, under these headings, in this order. Judge
 from the diff itself, not only the PR description. Cite files and lines for each claim.
 If you cannot tell, say so; do not guess.
 
@@ -66,3 +66,15 @@ from `hnn_core/__init__.py` or listed in `doc/api.rst`. A break is any of:
 For each break, say whether it first went through a deprecation cycle with a
 `FutureWarning`, and whether `doc/whats_new.md` lists it under "Public API Changes" or
 "Deprecations".
+
+## 7. IMPORTANT: What should a human read closely?
+
+List the specific parts of the diff that a human reviewer should read line by line
+rather than skim, with file and line ranges, and give a one-line reason for each. Point
+to code where a mistake would be costly or hard to catch: numerical or biophysical
+logic (units, mechanisms, synaptic and connectivity parameters, dipole and LFP
+calculations); changes to random seeding or the order in which random numbers are
+drawn; MPI, parallel backend or other concurrency code; anything you flagged under
+questions 5 or 6; code you could not fully verify; and tests that were loosened, skipped
+or whose expected values were changed. Order the list by importance, and keep it short:
+if everything is flagged, nothing is. If no part needs special attention, say so.
