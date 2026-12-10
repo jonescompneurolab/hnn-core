@@ -12,7 +12,8 @@ development" in `doc/contributing.md` for where to put local-only configuration.
 for simulating biophysically detailed cortical column models and computing the current
 dipoles (MEG/EEG), LFP/CSD, and spiking they produce. It also ships a Jupyter/Voila GUI
 (`hnn-gui`). User-facing tutorials and examples live on the separate HNN Textbook
-website, not in this repo.
+website located at https://jonescompneurolab.github.io/textbook/content/preface.html
+built from https://github.com/jonescompneurolab/textbook , not in this repo.
 
 ## Commands
 
@@ -31,7 +32,8 @@ to remove the `x86_64`/`arm64` build dirs).
 - Pytest markers (`pytest.ini`): `uses_mpi` (must not run under `-n auto`), `incremental`
   (later tests in a class are skipped once one fails; used for parallel backend tests),
   `duecker` (Duecker ET model tests). CI splits runs with e.g.
-  `-m "(not uses_mpi) and (not duecker)" -n auto` and `-m "uses_mpi"`.
+  `-m "(not uses_mpi) and (not duecker)" -n auto`, `-m "uses_mpi and (not duecker)"`,
+  and `-m "uses_mpi and duecker"`.
 - Docs: `make -C doc html` (Sphinx; needs `[docs]` extras).
 
 ## Architecture
@@ -45,9 +47,12 @@ to remove the `x86_64`/`arm64` build dirs).
   NEURON objects live here. Drives are added with `add_evoked_drive`,
   `add_poisson_drive`, `add_bursty_drive`, `add_spike_train_drive`, `add_tonic_bias`;
   connections with `add_connection`; `pick_connection` queries connectivity.
+- `drives.py` — drive internals: parameter validation, legacy
+  `_add_drives_from_params`, and per-cell event-time generation (Poisson, Gaussian,
+  bursty) using per-GID seeded RNGs.
 - `network_models.py` — factory functions for published models (`neymotin_2020_model`
-  is the default; also `jones_2009_model`, `law_2021_model`, `calcium_model`,
-  `duecker_ET_model`). Each sets `Network._model_variant`, which drives
+  is the default; also `law_2021_model`, `calcium_model`, `duecker_ET_model`, and
+  the deprecated `jones_2009_model`, which now wraps `neymotin_2020_model`). Each sets `Network._model_variant`, which drives
   model-specific behavior elsewhere (e.g. `MODEL_VARIANT_MAPPING` selects the dipole
   baseline-correction function).
 - `cell.py` / `cells_default.py` — `Cell` and `Section` describe morphology,
@@ -73,9 +78,9 @@ to remove the `x86_64`/`arm64` build dirs).
 - Results: `dipole.py` (`Dipole`, `simulate_dipole`, baseline correction),
   `cell_response.py` (`CellResponse`: spikes, somatic/section voltages and currents),
   `extracellular.py` (LFP/CSD via `rec_arrays`), `viz.py` (all plotting).
-- `optimization/` — `Optimizer` (`general_optimization.py`, uses `cma`/scikit-learn
-  Bayesian opt in `externals/bayesopt.py`) with objective functions in
-  `objective_functions.py`.
+- `optimization/` — `Optimizer` (`general_optimization.py`) with solvers `'bayesian'`
+  (scikit-learn GP in `externals/bayesopt.py`), `'cobyla'` (SciPy), and `'cma'`
+  (optional `cma` package); objective functions are in `objective_functions.py`.
 - `gui/` — ipywidgets/Voila app. `gui.py` is very large; `_viz_manager.py` handles
   plotting panes. Entry point `hnn-gui = hnn_core.gui.gui:launch`.
 - `externals/mne.py` — vendored MNE utilities, including `fill_doc`, which expands
