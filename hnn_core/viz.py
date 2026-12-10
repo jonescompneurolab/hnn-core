@@ -865,9 +865,13 @@ def plot_spikes_raster(
         ``cell_types``; if ``cell_types`` is None (default), the keys of
         ``gid_ranges`` must match the cell types listed in
         ``cell_response._cell_type_names``.
-    colors : list of str | None, default=None
-        Optional custom colors to plot. If None (default) will use the default
-        matplotlib color cycler.
+    colors : list of str | dict | None, default=None
+        Optional custom colors to plot. If a list, it must contain one color per
+        entry of ``cell_types``. If a dict, its keys are cell type (or drive) names
+        and its values are colors; any spike types in its keys that are not in
+        ``cell_types`` are also plotted. If None (default), each cell type uses the
+        color in its cell type metadata, and any cell type (or drive) without such
+        a color uses the default matplotlib color cycler.
     show_legend : bool, default=True
         If True (default), show the legend with colors for cell types
     marker_size : float, default=1.0
@@ -929,49 +933,51 @@ def plot_spikes_raster(
     # validate gid_ranges argument
     _validate_type(gid_ranges, (dict, None), "gid_ranges", "dict")
 
-    cell_type_metadata = getattr(cell_response, "_cell_type_metadata", None)
+    # Metadata is None when the CellResponse was made by `read_spikes` or loaded from
+    # an old pickled file
+    cell_type_metadata = getattr(cell_response, "_cell_type_metadata", None) or {}
     # validate colors argument
     _validate_type(colors, (list, dict, None), "color", "list of str, or dict")
-    default_colors = plt.rcParams["axes.prop_cycle"].by_key()["color"][
-        : len(cell_types)
-    ]
+    if isinstance(colors, list) and len(colors) != len(cell_types):
+        raise ValueError(
+            f"Number of colors must be equal to number of "
+            f"cell types. {len(colors)} colors provided "
+            f"for {len(cell_types)} cell types."
+        )
+    if isinstance(colors, dict) and not set(colors).issubset(set(unique_spike_types)):
+        raise ValueError(
+            "Invalid cell types provided. "
+            f"Must be of set {unique_spike_types}. "
+            f"Got {colors.keys()}"
+        )
 
-    # Set colors
-    if cell_type_metadata is not None:
-        # Validate colors
-        for ct_name, ct_metadata in cell_response._cell_type_metadata.items():
-            if "color" not in ct_metadata:
+    # Spike types to plot: the requested cell types (which may include drives), then
+    # any other spike types given a color in a ``colors`` dict
+    plot_types = list(cell_types)
+    if isinstance(colors, dict):
+        plot_types += [
+            spike_type for spike_type in colors if spike_type not in plot_types
+        ]
+
+    # Set colors. Each spike type takes its color from, in order of preference: the
+    # ``colors`` argument, its cell type metadata, then the default color cycle. Drives
+    # have no metadata, so they use the default color cycle unless given a color.
+    default_colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    user_colors = dict(zip(cell_types, colors)) if isinstance(colors, list) else colors
+    cell_colors = {}
+    for type_idx, spike_type in enumerate(plot_types):
+        ct_metadata = cell_type_metadata.get(spike_type)
+        if user_colors and spike_type in user_colors:
+            cell_colors[spike_type] = user_colors[spike_type]
+        elif ct_metadata is not None and "color" in ct_metadata:
+            cell_colors[spike_type] = ct_metadata["color"]
+        else:
+            if ct_metadata is not None:
                 warnings.warn(
-                    f"Color not specified for metadata of cell type {ct_name}. Using "
-                    "default color cycle."
+                    f"Color not specified for metadata of cell type {spike_type}. "
+                    "Using default color cycle."
                 )
-                ct_metadata.setdefault(
-                    "color", default_colors[cell_types.index(ct_name)]
-                )
-        cell_colors = {cell: meta["color"] for cell, meta in cell_type_metadata.items()}
-    else:
-        # This case probably only corresponds to reading in a CellReponse from either
-        # `read_spikes` or from an old pickled file.
-        cell_colors = {cell: color for cell, color in zip(cell_types, default_colors)}
-
-    if colors:
-        if isinstance(colors, list):
-            if len(colors) != len(cell_types):
-                raise ValueError(
-                    f"Number of colors must be equal to number of "
-                    f"cell types. {len(colors)} colors provided "
-                    f"for {len(cell_types)} cell types."
-                )
-            cell_colors = {cell: color for cell, color in zip(cell_types, colors)}
-        if isinstance(colors, dict):
-            # Check valid cell types
-            if not set(colors.keys()).issubset(set(unique_spike_types)):
-                raise ValueError(
-                    "Invalid cell types provided. "
-                    f"Must be of set {unique_spike_types}. "
-                    f"Got {colors.keys()}"
-                )
-            cell_colors.update(colors)
+            cell_colors[spike_type] = default_colors[type_idx % len(default_colors)]
 
     # validate show_legend argument
     _validate_type(show_legend, bool, "show_legend", "bool")
