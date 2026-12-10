@@ -36,6 +36,11 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### Bug Fixes
 
+- `plot_spikes_raster` once again plots spikes from drives listed in `cell_types`, which
+  were being silently dropped unless they were also given a color, and now plots only the
+  cell types listed in `cell_types`. Reported by [Katharina Duecker][] and fixed by
+  [Austin E. Soplata][] in {gh}`1440`.
+
 ### Public API Changes
 
 ### People who contributed to this release:
