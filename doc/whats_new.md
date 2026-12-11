@@ -41,11 +41,17 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 ### People who contributed to this release:
 
 - [Sahil Kumar][]
+- [Austin E. Soplata][]
 
 ### Changelog
 
 - Fix parameter docstrings in `extracellular.py`,
-  by [Sahil Kumar][] in {gh}`1424`.
+  by [Sahil Kumar][] in {gh}`1424`. This was their first PR, thanks Sahil!
+
+- Add shared AI-agent configuration (`AGENTS.md`, a `CLAUDE.md` stub, and a pull
+  request review checklist in `.github/instructions/code-review.instructions.md`), and
+  document how developers can add their own local-only AI configuration, by
+  [Austin E. Soplata][] in {gh}`1438`.
 
 ## 1.0.0 Release Notes
 
