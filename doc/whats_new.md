@@ -40,9 +40,13 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Sahil Kumar][]
 - [Austin E. Soplata][]
 
 ### Changelog
+
+- Fix parameter docstrings in `extracellular.py`,
+  by [Sahil Kumar][] in {gh}`1424`. This was their first PR, thanks Sahil!
 
 - Add shared AI-agent configuration (`AGENTS.md`, a `CLAUDE.md` stub, and a pull
   request review checklist in `.github/instructions/code-review.instructions.md`), and
@@ -1907,3 +1911,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [William Kang]: https://github.com/WilliamK112
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
+[Sahil Kumar]: https://github.com/sahil07-rg
