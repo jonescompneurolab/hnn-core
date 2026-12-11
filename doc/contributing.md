@@ -932,20 +932,12 @@ a convention, update `AGENTS.md` in the same pull request.
 
 Most AI tools combine the project's shared instructions with personal instructions kept
 somewhere else. You can therefore add your own preferences without touching the shared
-files. Use the personal location for your tool:
-
-| Tool | Personal, for this repository only | Personal, for all your projects |
-|---|---|---|
-| Claude Code | `CLAUDE.local.md` in the repository root; settings in `.claude/settings.local.json` | `~/.claude/CLAUDE.md` |
-| Codex | | `~/.codex/AGENTS.md` |
-| Gemini CLI | `GEMINI.md` in the repository root | `~/.gemini/GEMINI.md` |
-| Cursor | `.cursor/rules/` | User Rules in Cursor's settings |
-| GitHub Copilot in VS Code | | Instruction files in your VS Code user profile |
-
-All of the "this repository only" paths are already in `.gitignore`, so they are never
-committed. Gemini CLI does not read `AGENTS.md` by default. To make it read both files,
-list `AGENTS.md` and `GEMINI.md` in its context file name setting in
-`~/.gemini/settings.json`.
+files. If you are using Claude, then you can provide a `CLAUDE.local.md` file in the
+repository root for your own usage; this file is automatically git-ignored. For other AI
+tools (e.g. Google Gemini, OpenAI Codex, etc.), how you specify local instructions will
+differ, and you will need to consult the tool's documentation. Feel free to open a PR to
+add support for the repository-wide settings for your preferred AI if the current
+settings do not work.
 
 Some other guidelines:
 
