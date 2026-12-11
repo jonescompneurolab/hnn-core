@@ -147,7 +147,10 @@ def check_equal_networks(net1, net2):
 
     # Check all other attributes
     attrs_to_ignore = [
-        "connectivity", "connectivity_df", "external_drives", "external_biases"
+        "connectivity",
+        "connectivity_df",
+        "external_drives",
+        "external_biases",
     ]
     for attr in vars(net1).keys():
         if attr.startswith("_") or attr in attrs_to_ignore:
@@ -963,11 +966,12 @@ def test_gui_synchronous_inputs(setup_reduced_gui):
         for connectivity in driver_connections:
             assert len(connectivity["src_gids"]) == n_drive_cells
 
-        #earlier i was looping over and then grouping . However with help of pandas all of this is vectorised
+        # earlier i was looping over and then grouping . However with help of pandas all of this is vectorised
         conn_df = sim["net"].connectivity_df
         driver_df = conn_df[conn_df["src_type"] == drive_name]
         n_src_gids_by_conn = driver_df.groupby("conn_idx")["src_gid"].nunique()
         assert (n_src_gids_by_conn == n_drive_cells).all()
+
 
 def test_gui_cell_specific_drive(setup_reduced_gui):
     """Tests 1:1 connection with cell_specific widget"""
@@ -994,7 +998,7 @@ def test_gui_cell_specific_drive(setup_reduced_gui):
     for connectivity in driver_connections:
         assert len(connectivity["src_gids"]) == len(connectivity["target_gids"])
 
-    #same as above
+    # same as above
     conn_df = sim["net"].connectivity_df
     driver_grouped = conn_df[conn_df["src_type"] == driver_name].groupby("conn_idx")
     assert (

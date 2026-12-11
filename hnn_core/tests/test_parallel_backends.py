@@ -113,7 +113,6 @@ def test_gid_assignment(fix_net_model, request):
 @pytest.mark.incremental
 @pytest.mark.uses_mpi
 class TestParallelBackends:
-
     def test_run_default(self, fix_net_neymotin_2020, fix_run_simulation):
         """Test consistency between default backend simulation and master"""
         net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)

@@ -617,7 +617,6 @@ class Cell:
                 seg = self._nrn_sections[sec_name](0.5)
                 self._nrn_synapses[syn_key] = self.syn_create(seg, **synapses[receptor])
 
-
     def create_synapses_using_connectivity_dataframe(self, target_df):
         """Create synapses for the unique connectivity groups of this target cell.
 

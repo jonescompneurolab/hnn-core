@@ -30,6 +30,7 @@ from .utils import _replace_dict_identifier
 import pandas as pd
 import inspect
 
+
 def _create_cell_coords(n_pyr_x, n_pyr_y, z_coord, inplane_distance):
     """Creates coordinate grid and place cells in it.
 
@@ -137,6 +138,7 @@ def _compare_lists(s, t):
         return False
     return not t
 
+
 import numpy as np
 import pandas as pd
 
@@ -156,42 +158,55 @@ columns = [
     "gain",
 ]
 
-positive_columns = ["delay", "lamtha", "gain"] # should have positive values
-numerical_columns = ["segX", "weight", "delay", "lamtha", "threshold", "gain"] # should be a numerical value
+positive_columns = ["delay", "lamtha", "gain"]  # should have positive values
+numerical_columns = [
+    "segX",
+    "weight",
+    "delay",
+    "lamtha",
+    "threshold",
+    "gain",
+]  # should be a numerical value
 
 
-def validate_Connectivity_df(net,df, raise_on_error=True):
-    # list of errors raised 
-    errors = [] 
+def validate_Connectivity_df(net, df, raise_on_error=True):
+    # list of errors raised
+    errors = []
 
-    #dataframe is empty
+    # dataframe is empty
     if len(df) == 0:
         errors.append("conn_dataframe is empty.")
         if raise_on_error and errors:
             raise ValueError(f"Connectivity Dataframe is empty")
-        # we will have to terminate in between as can't do any operation on empty 
+            # we will have to terminate in between as can't do any operation on empty
             return errors
 
-    # dataframe lacks some columns    
+    # dataframe lacks some columns
     missing_columns = [c for c in columns if c not in df.columns]
     if missing_columns:
         errors.append(f"Missing column(s): {missing_columns}. Expected: {columns}")
         if raise_on_error and errors:
-            raise ValueError(f"conn_dataframe check failed ({len(errors)} issue(s)):\n" + "\n".join(f"  - {e}" for e in errors))
+            raise ValueError(
+                f"conn_dataframe check failed ({len(errors)} issue(s)):\n"
+                + "\n".join(f"  - {e}" for e in errors)
+            )
         return errors
 
-    #dataframe has extra columns
+    # dataframe has extra columns
     extra_columns = [c for c in df.columns if c not in columns]
     if extra_columns:
         errors.append(f"Unexpected column(s): {extra_columns}")
 
-    #dataframe contains Nan (null) values
+    # dataframe contains Nan (null) values
     null_counts = df[columns].isnull().sum()
     null_counts = null_counts[null_counts > 0]
     if len(null_counts) > 0:
-        errors.append("Null values in: " + ", ".join(f"{col} ({count})" for col, count in null_counts.items()))
+        errors.append(
+            "Null values in: "
+            + ", ".join(f"{col} ({count})" for col, count in null_counts.items())
+        )
 
-    #for every numerical column , it confirms whether it is numeric or not
+    # for every numerical column , it confirms whether it is numeric or not
     for col in numerical_columns:
         if not pd.api.types.is_numeric_dtype(df[col]):
             errors.append(f"'{col}' is not numeric (dtype={df[col].dtype})")
@@ -199,21 +214,29 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
         non_finite_mask = ~np.isfinite(df[col])
         if non_finite_mask.sum() > 0:
             bad_indices = df.index[non_finite_mask].tolist()[:10]
-            errors.append(f"'{col}' has {non_finite_mask.sum()} non-finite value(s) at {bad_indices}")
+            errors.append(
+                f"'{col}' has {non_finite_mask.sum()} non-finite value(s) at {bad_indices}"
+            )
 
-    #checks whether a positive columns doesn't contain negative values
+    # checks whether a positive columns doesn't contain negative values
     for column_name in positive_columns:
-        if column_name not in df.columns or not pd.api.types.is_numeric_dtype(df[column_name]):
+        if column_name not in df.columns or not pd.api.types.is_numeric_dtype(
+            df[column_name]
+        ):
             continue
         negative_rows = df[df[column_name] < 0]
         if len(negative_rows) > 0:
-            errors.append(f"'{column_name}' has {len(negative_rows)} negative value(s), e.g. row {negative_rows.index[0]}={negative_rows[column_name].iloc[0]}")
+            errors.append(
+                f"'{column_name}' has {len(negative_rows)} negative value(s), e.g. row {negative_rows.index[0]}={negative_rows[column_name].iloc[0]}"
+            )
 
-    #segX is out of 0 and 1
+    # segX is out of 0 and 1
     if pd.api.types.is_numeric_dtype(df["segX"]):
         out_of_range_rows = df[(df["segX"] < 0) | (df["segX"] > 1)]
         if len(out_of_range_rows) > 0:
-            errors.append(f"'segX' out of [0,1] in {len(out_of_range_rows)} row(s), e.g. row {out_of_range_rows.index[0]}={out_of_range_rows['segX'].iloc[0]}")
+            errors.append(
+                f"'segX' out of [0,1] in {len(out_of_range_rows)} row(s), e.g. row {out_of_range_rows.index[0]}={out_of_range_rows['segX'].iloc[0]}"
+            )
 
     known_cell_types = set(net.cell_types.keys())
     known_src_types = set(net.gid_ranges.keys())  # includes drives
@@ -225,7 +248,9 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
 
     unknown_target_types = set(df["target_type"].unique()) - known_cell_types
     if unknown_target_types:
-        errors.append(f"Unknown target_type(s): {sorted(unknown_target_types)} (must be a real cell type)")
+        errors.append(
+            f"Unknown target_type(s): {sorted(unknown_target_types)} (must be a real cell type)"
+        )
 
     for target_type in df["target_type"].unique():
         if target_type not in net.cell_types:
@@ -235,7 +260,9 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
         rows_for_target = df[df["target_type"] == target_type]
         unknown_receptors = set(rows_for_target["receptor"].unique()) - valid_receptors
         if unknown_receptors:
-            errors.append(f"Unknown receptor(s) {sorted(unknown_receptors)} for target_type='{target_type}'")
+            errors.append(
+                f"Unknown receptor(s) {sorted(unknown_receptors)} for target_type='{target_type}'"
+            )
 
     for target_type in df["target_type"].unique():
         if target_type not in net.cell_types:
@@ -244,13 +271,21 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
         valid_locations = set(cell.sect_loc.keys()) | set(cell.sections.keys())
         rows_for_target = df[df["target_type"] == target_type]
 
-        unknown_template_locs = set(rows_for_target["template_loc"].unique()) - valid_locations
+        unknown_template_locs = (
+            set(rows_for_target["template_loc"].unique()) - valid_locations
+        )
         if unknown_template_locs:
-            errors.append(f"Unknown template_loc {sorted(unknown_template_locs)} for target_type='{target_type}'")
+            errors.append(
+                f"Unknown template_loc {sorted(unknown_template_locs)} for target_type='{target_type}'"
+            )
 
-        unknown_actual_sections = set(rows_for_target["actual_section"].unique()) - valid_locations
+        unknown_actual_sections = (
+            set(rows_for_target["actual_section"].unique()) - valid_locations
+        )
         if unknown_actual_sections:
-            errors.append(f"Unknown actual_section {sorted(unknown_actual_sections)} for target_type='{target_type}'")
+            errors.append(
+                f"Unknown actual_section {sorted(unknown_actual_sections)} for target_type='{target_type}'"
+            )
 
     for src_type in df["src_type"].unique():
         if src_type not in net.gid_ranges:
@@ -260,55 +295,80 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
         out_of_range_rows = rows_for_src[~rows_for_src["src_gid"].isin(valid_range)]
         if len(out_of_range_rows) > 0:
             bad_gids = sorted(out_of_range_rows["src_gid"].unique())[:10]
-            errors.append(f"{len(out_of_range_rows)} row(s) have src_gid outside range for src_type='{src_type}' ({valid_range.start}-{valid_range.stop-1}): {bad_gids}")
+            errors.append(
+                f"{len(out_of_range_rows)} row(s) have src_gid outside range for src_type='{src_type}' ({valid_range.start}-{valid_range.stop - 1}): {bad_gids}"
+            )
 
     for target_type in df["target_type"].unique():
         if target_type not in net.gid_ranges:
             continue
         valid_range = net.gid_ranges[target_type]
         rows_for_target = df[df["target_type"] == target_type]
-        out_of_range_rows = rows_for_target[~rows_for_target["target_gid"].isin(valid_range)]
+        out_of_range_rows = rows_for_target[
+            ~rows_for_target["target_gid"].isin(valid_range)
+        ]
         if len(out_of_range_rows) > 0:
             bad_gids = sorted(out_of_range_rows["target_gid"].unique())[:10]
-            errors.append(f"{len(out_of_range_rows)} row(s) have target_gid outside range for target_type='{target_type}' ({valid_range.start}-{valid_range.stop-1}): {bad_gids}")
-
+            errors.append(
+                f"{len(out_of_range_rows)} row(s) have target_gid outside range for target_type='{target_type}' ({valid_range.start}-{valid_range.stop - 1}): {bad_gids}"
+            )
 
     range_starts = [r.start for r in net.gid_ranges.values()]
     range_stops = [r.stop for r in net.gid_ranges.values()]
-    full_gid_span = (0, 0) if not range_starts else (min(range_starts), max(range_stops))
+    full_gid_span = (
+        (0, 0) if not range_starts else (min(range_starts), max(range_stops))
+    )
 
     src_type_mismatch_flags = []
     for _, row in df.iterrows():
         if row["src_gid"] in range(*full_gid_span):
-            src_type_mismatch_flags.append(net.gid_to_type(row["src_gid"]) != row["src_type"])
+            src_type_mismatch_flags.append(
+                net.gid_to_type(row["src_gid"]) != row["src_type"]
+            )
         else:
             src_type_mismatch_flags.append(False)
     src_type_mismatch = pd.Series(src_type_mismatch_flags, index=df.index)
     if src_type_mismatch.sum() > 0:
-        errors.append(f"{src_type_mismatch.sum()} row(s) have src_gid whose real type != src_type: {df.index[src_type_mismatch].tolist()[:10]}")
+        errors.append(
+            f"{src_type_mismatch.sum()} row(s) have src_gid whose real type != src_type: {df.index[src_type_mismatch].tolist()[:10]}"
+        )
 
     target_type_mismatch_flags = []
     for _, row in df.iterrows():
         if row["target_gid"] in range(*full_gid_span):
-            target_type_mismatch_flags.append(net.gid_to_type(row["target_gid"]) != row["target_type"])
+            target_type_mismatch_flags.append(
+                net.gid_to_type(row["target_gid"]) != row["target_type"]
+            )
         else:
             target_type_mismatch_flags.append(False)
     target_type_mismatch = pd.Series(target_type_mismatch_flags, index=df.index)
     if target_type_mismatch.sum() > 0:
-        errors.append(f"{target_type_mismatch.sum()} row(s) have target_gid whose real type != target_type: {df.index[target_type_mismatch].tolist()[:10]}")
+        errors.append(
+            f"{target_type_mismatch.sum()} row(s) have target_gid whose real type != target_type: {df.index[target_type_mismatch].tolist()[:10]}"
+        )
 
-    drive_names = set(net.external_drives.keys()) if hasattr(net, "external_drives") else set()
+    drive_names = (
+        set(net.external_drives.keys()) if hasattr(net, "external_drives") else set()
+    )
     target_types_that_are_drives = set(df["target_type"].unique()) & drive_names
     if target_types_that_are_drives:
-        errors.append(f"target_type contains drive name(s): {sorted(target_types_that_are_drives)}")
+        errors.append(
+            f"target_type contains drive name(s): {sorted(target_types_that_are_drives)}"
+        )
 
     duplicate_row_count = df.duplicated().sum()
     if duplicate_row_count > 0:
-        errors.append(f"{duplicate_row_count} exact duplicate row(s) found — likely added twice.")
+        errors.append(
+            f"{duplicate_row_count} exact duplicate row(s) found — likely added twice."
+        )
 
     if raise_on_error and errors:
-        raise ValueError(f"conn_dataframe check failed ({len(errors)} issue(s)):\n" + "\n".join(f"  - {e}" for e in errors))
+        raise ValueError(
+            f"conn_dataframe check failed ({len(errors)} issue(s)):\n"
+            + "\n".join(f"  - {e}" for e in errors)
+        )
     return errors
+
 
 def _connection_probability(conn, probability, conn_seed=None):
     """Remove/keep a random subset of connections.
@@ -484,7 +544,10 @@ def pick_connection(net, src_gids=None, target_gids=None, loc=None, receptor=Non
 
     return sorted(conn_set)
 
-def pick_connection_from_dataframe(net, src_gids=None, target_gids=None, loc=None, receptor=None):
+
+def pick_connection_from_dataframe(
+    net, src_gids=None, target_gids=None, loc=None, receptor=None
+):
     valid_srcs = list(net.gid_ranges.keys())  # includes drives as srcs
     valid_targets = list(net.cell_types.keys())
     src_gids_checked = _check_gids(
@@ -507,19 +570,19 @@ def pick_connection_from_dataframe(net, src_gids=None, target_gids=None, loc=Non
     conn_df = net.connectivity_df
     any_search_applied = False
 
-    if src_gids_checked: #get a list of source gids
+    if src_gids_checked:  # get a list of source gids
         conn_df = conn_df[conn_df["src_gid"].isin(src_gids_checked)]
         any_search_applied = True
 
-    if target_gids_checked:# we get a list of target gids
+    if target_gids_checked:  # we get a list of target gids
         conn_df = conn_df[conn_df["target_gid"].isin(target_gids_checked)]
         any_search_applied = True
 
-    if loc_list:# location list
+    if loc_list:  # location list
         conn_df = conn_df[conn_df["template_loc"].isin(loc_list)]
         any_search_applied = True
 
-    if receptor_list: # receptor list
+    if receptor_list:  # receptor list
         conn_df = conn_df[conn_df["receptor"].isin(receptor_list)]
         any_search_applied = True
 
@@ -527,6 +590,7 @@ def pick_connection_from_dataframe(net, src_gids=None, target_gids=None, loc=Non
         return list()
 
     return sorted(conn_df["conn_idx"].unique().tolist())
+
 
 def _get_cell_index_by_synapse_type(net):
     """Returns the indices of excitatory and inhibitory cells in the Network.
@@ -726,16 +790,16 @@ class Network:
         self.connectivity = ConnectivityList()
         self.threshold = self._params["threshold"]
         self.delay = 1.0
-        self.use_dataframe=use_dataframe
-        if isinstance(self.use_dataframe,pd.DataFrame):
-            self.connectivity_df=use_dataframe
+        self.use_dataframe = use_dataframe
+        if isinstance(self.use_dataframe, pd.DataFrame):
+            self.connectivity_df = use_dataframe
         # extracellular recordings (if applicable)
         self.rec_arrays = dict()
 
         # simulation-time params
         self._tstop = None
         self._dt = None
-        self._counter=0
+        self._counter = 0
 
         # contents of pos_dict determines all downstream inferences of
         # cell counts, real and artificial
@@ -983,14 +1047,17 @@ class Network:
             return False
 
         if not self.connectivity_df.equals(other.connectivity_df):
-            #self improvement . earlier i was earlier doing like  
+            # self improvement . earlier i was earlier doing like
 
-            #if self.connectivty_df != other.connectivity_df ->
-            #this would return a dataframe of true or false. Foolish me 
+            # if self.connectivty_df != other.connectivity_df ->
+            # this would return a dataframe of true or false. Foolish me
             return False
 
         # Check all other attributes
-        attrs_to_ignore = ["connectivity", "connectivity_df"]# i couldn't understand why is this in the first place ? As connectvity was present , i also added the dataframe.
+        attrs_to_ignore = [
+            "connectivity",
+            "connectivity_df",
+        ]  # i couldn't understand why is this in the first place ? As connectvity was present , i also added the dataframe.
         for attr in vars(self).keys():
             if attr.startswith("_") or attr in attrs_to_ignore:
                 continue
@@ -2002,7 +2069,6 @@ class Network:
                     trial_seed_offset = self._n_gids
                     if drive["cell_specific"]:
                         if self.use_dataframe:
-
                             number = 0
                             target_types = set()
                             for target_cell_type in drive["target_types"]:
@@ -2655,6 +2721,7 @@ class Network:
     def gid_to_type(self, gid):
         """Reverse lookup of gid to type."""
         return _gid_to_type(gid, self.gid_ranges)
+
     def add_connection(
         self,
         src_gids,
@@ -2857,7 +2924,7 @@ class Network:
             _connection_probability(conn, probability, conn_seed)
         conn["probability"] = probability
         conn["allow_autapses"] = allow_autapses
-        if isinstance(self.use_dataframe,bool) and not self.use_dataframe :
+        if isinstance(self.use_dataframe, bool) and not self.use_dataframe:
             self.connectivity.append(deepcopy(conn))
         rows = []
         for src_gid, target_gids in conn["gid_pairs"].items():
@@ -2873,7 +2940,7 @@ class Network:
                     nc_dict = conn["nc_dict"]
                     rows.append(
                         {
-                            "conn_idx":self._counter,
+                            "conn_idx": self._counter,
                             "src_gid": src_gid,
                             "target_gid": target_gid,
                             "src_type": self.gid_to_type(src_gids[0]),
@@ -2930,7 +2997,7 @@ class Network:
             if conn["src_type"] not in self.external_drives.keys()
         ]
 
-        #Removing drive connections from connectivity DataFrame
+        # Removing drive connections from connectivity DataFrame
         self.connectivity_df = self.connectivity_df[
             ~self.connectivity_df["src_type"].isin(self.external_drives.keys())
         ].reset_index(drop=True)
@@ -3043,7 +3110,7 @@ class Network:
                 raise ValueError(
                     f"Synaptic gains must be non-negative. Got {gain} for '{conn_type}'."
                 )
-            
+
             if isinstance(net.use_dataframe, bool) and not net.use_dataframe:
                 conn_indices = pick_connection(
                     net, src_gids=src_gids, target_gids=target_gids
@@ -3366,38 +3433,27 @@ class _Connectivity(dict):
         return entr
 
 
-
 class ConnectivityList(list):
     """This is a temporary class used to warn users about an API change
-        whenever they attempt to access or modify the connectivity."""
-    DEPRECATION_MSG = (
-        """Direct access to net.connectivity will be deprecated in
+    whenever they attempt to access or modify the connectivity."""
+
+    DEPRECATION_MSG = """Direct access to net.connectivity will be deprecated in
         the next release and will be replaced by dataframe. To
         understand how to access connectivity go to tutorial x
         """
-    )
 
     def __getitem__(self, key):
         caller = inspect.stack()[1].filename
 
-        if not (
-            caller.endswith("network.py")
-            or caller.endswith("network_builder.py")
-        ):
-            warnings.warn(
-                self.DEPRECATION_MSG,
-                FutureWarning,
-                stacklevel=2
-            )
+        if not (caller.endswith("network.py") or caller.endswith("network_builder.py")):
+            warnings.warn(self.DEPRECATION_MSG, FutureWarning, stacklevel=2)
 
         return super().__getitem__(key)
 
     def __repr__(self):
-        return (
-            """net.connectivity is deprecated - connection data now
-            lives in net.connectivity_df. """
-            + super().__repr__()
-        )
+        return """net.connectivity is deprecated - connection data now
+            lives in net.connectivity_df. """ + super().__repr__()
+
 
 class _NetworkDrive(dict):
     """A class for containing the parameters of external drives
@@ -3496,8 +3552,7 @@ def _check_global_synaptic_gains_uniformity(net):
         else:
             rows = net.connectivity_df
             gains = rows.loc[
-                rows["src_gid"].isin(src_idxs)
-                & rows["target_gid"].isin(target_idxs),
+                rows["src_gid"].isin(src_idxs) & rows["target_gid"].isin(target_idxs),
                 "gain",
             ].to_numpy()
 

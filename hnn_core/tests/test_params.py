@@ -178,7 +178,7 @@ class TestConvertToJson:
         assert net_json != net_params
         assert len(net_json.external_drives) == 3
         assert len(net_json.connectivity) == 39
-        assert net_json.connectivity_df["conn_idx"].nunique() == 39 #same as above 
+        assert net_json.connectivity_df["conn_idx"].nunique() == 39  # same as above
         assert len(net_json.gid_ranges) == 7
 
     def test_convert_to_json_bad_type(self):

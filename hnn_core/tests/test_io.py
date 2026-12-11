@@ -59,7 +59,9 @@ def test_eq(fix_net_neymotin_2020, fix_net_calcium):
 
 @pytest.mark.parametrize("use_dataframe", [False, True])
 def test_eq_conn(fix_net_neymotin_2020, use_dataframe):
-    net1, _ = fix_net_neymotin_2020(featureful_reduced_network=True, use_dataframe=use_dataframe)
+    net1, _ = fix_net_neymotin_2020(
+        featureful_reduced_network=True, use_dataframe=use_dataframe
+    )
 
     # Check a change in connectivity
     net1_clear_conn = net1.copy()
@@ -372,7 +374,6 @@ def test_read_configuration_json(fix_net_neymotin_2020, fix_load_featureful_tmp_
         fix_load_featureful_tmp_path, read_external_biases=False
     )
 
-    
     assert len(net_no_bias.external_biases) == 0
     assert len(net_no_bias.external_drives) > 0
 

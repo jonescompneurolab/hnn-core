@@ -235,7 +235,7 @@ def test_add_drives(fix_default_params, use_dataframe):
 
     assert net.external_drives["bursty"]["n_drive_cells"] == n_drive_cells
     assert net.external_drives["bursty"]["cell_specific"] == cell_specific
-    if use_dataframe == False:  
+    if use_dataframe == False:
         conn_idxs = pick_connection(net, src_gids="bursty")
         for conn_idx in conn_idxs:
             drive_conn = net.connectivity[conn_idx]
@@ -245,7 +245,9 @@ def test_add_drives(fix_default_params, use_dataframe):
     else:
         conn_idxs = pick_connection_from_dataframe(net, src_gids="bursty")
         for conn_idx in conn_idxs:
-            drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+            drive_conn = net.connectivity_df[
+                net.connectivity_df["conn_idx"] == conn_idx
+            ]
             target_type = drive_conn["target_type"].iloc[0]
             assert (drive_conn["weight"] == weights_ampa[target_type]).all()
             assert (drive_conn["delay"] == syn_delays[target_type]).all()
@@ -266,7 +268,7 @@ def test_add_drives(fix_default_params, use_dataframe):
     n_dist_targets = 235  # 270 with legacy mode
     assert net.external_drives["evoked_dist"]["n_drive_cells"] == n_dist_targets
     assert net.external_drives["evoked_dist"]["cell_specific"] == cell_specific
-    if use_dataframe == False:  
+    if use_dataframe == False:
         conn_idxs = pick_connection(net, src_gids="evoked_dist")
         for conn_idx in conn_idxs:
             drive_conn = net.connectivity[conn_idx]
@@ -276,7 +278,9 @@ def test_add_drives(fix_default_params, use_dataframe):
     else:
         conn_idxs = pick_connection_from_dataframe(net, src_gids="evoked_dist")
         for conn_idx in conn_idxs:
-            drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+            drive_conn = net.connectivity_df[
+                net.connectivity_df["conn_idx"] == conn_idx
+            ]
             target_type = drive_conn["target_type"].iloc[0]
             assert (drive_conn["weight"] == weights_ampa[target_type]).all()
             assert (drive_conn["delay"] == syn_delays[target_type]).all()
@@ -295,7 +299,7 @@ def test_add_drives(fix_default_params, use_dataframe):
     n_dist_targets = 235  # 270 with non-legacy mode
     assert net.external_drives["poisson"]["n_drive_cells"] == n_dist_targets
     assert net.external_drives["poisson"]["cell_specific"] == cell_specific
-    if use_dataframe == False:  
+    if use_dataframe == False:
         conn_idxs = pick_connection(net, src_gids="poisson")
         for conn_idx in conn_idxs:
             drive_conn = net.connectivity[conn_idx]
@@ -305,7 +309,9 @@ def test_add_drives(fix_default_params, use_dataframe):
     else:
         conn_idxs = pick_connection_from_dataframe(net, src_gids="poisson")
         for conn_idx in conn_idxs:
-            drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+            drive_conn = net.connectivity_df[
+                net.connectivity_df["conn_idx"] == conn_idx
+            ]
             target_type = drive_conn["target_type"].iloc[0]
             assert (drive_conn["weight"] == weights_ampa[target_type]).all()
             assert (drive_conn["delay"] == syn_delays[target_type]).all()
@@ -329,7 +335,7 @@ def test_add_drives(fix_default_params, use_dataframe):
         synaptic_delays=syn_delays_tuft,
         n_drive_cells=10,
     )
-    if use_dataframe == False: 
+    if use_dataframe == False:
         assert net.connectivity[-1]["loc"] == location
     else:
         conn_idx = pick_connection_from_dataframe(net, src_gids="bursty_tuft")[-1]
@@ -377,7 +383,7 @@ def test_add_drives(fix_default_params, use_dataframe):
         probability=probability,
     )
 
-    if use_dataframe == False:  
+    if use_dataframe == False:
         for cell_type in weights_ampa.keys():
             conn_idxs = pick_connection(
                 net, src_gids="bursty_prob", target_gids=cell_type
@@ -400,16 +406,20 @@ def test_add_drives(fix_default_params, use_dataframe):
                 net, src_gids="bursty_prob", target_gids=cell_type
             )
             comparison_pairs = net.connectivity_df.loc[
-                net.connectivity_df["conn_idx"] == conn_idxs[0], ["src_gid", "target_gid"]
+                net.connectivity_df["conn_idx"] == conn_idxs[0],
+                ["src_gid", "target_gid"],
             ].drop_duplicates()
             gid_pairs_comparison = (
                 comparison_pairs.groupby("target_gid")["src_gid"].apply(list).to_dict()
             )
             for conn_idx in conn_idxs:
                 conn_pairs = net.connectivity_df.loc[
-                    net.connectivity_df["conn_idx"] == conn_idx, ["src_gid", "target_gid"]
+                    net.connectivity_df["conn_idx"] == conn_idx,
+                    ["src_gid", "target_gid"],
                 ].drop_duplicates()
-                gid_pairs = conn_pairs.groupby("target_gid")["src_gid"].apply(list).to_dict()
+                gid_pairs = (
+                    conn_pairs.groupby("target_gid")["src_gid"].apply(list).to_dict()
+                )
                 num_connections = len(conn_pairs)
                 # Ensures that AMPA and NMDA connections target the same gids.
                 # Necessary when weights of both are non-zero.
@@ -437,7 +447,7 @@ def test_add_drives(fix_default_params, use_dataframe):
         probability=probability,
     )
 
-    if use_dataframe == False:  
+    if use_dataframe == False:
         for cell_type in weights_ampa.keys():
             conn_idxs = pick_connection(
                 net, src_gids="evoked_prob", target_gids=cell_type
@@ -458,16 +468,20 @@ def test_add_drives(fix_default_params, use_dataframe):
                 net, src_gids="evoked_prob", target_gids=cell_type
             )
             comparison_pairs = net.connectivity_df.loc[
-                net.connectivity_df["conn_idx"] == conn_idxs[0], ["src_gid", "target_gid"]
+                net.connectivity_df["conn_idx"] == conn_idxs[0],
+                ["src_gid", "target_gid"],
             ].drop_duplicates()
             gid_pairs_comparison = (
                 comparison_pairs.groupby("target_gid")["src_gid"].apply(list).to_dict()
-                )
+            )
             for conn_idx in conn_idxs:
                 conn_pairs = net.connectivity_df.loc[
-                    net.connectivity_df["conn_idx"] == conn_idx, ["src_gid", "target_gid"]
+                    net.connectivity_df["conn_idx"] == conn_idx,
+                    ["src_gid", "target_gid"],
                 ].drop_duplicates()
-                gid_pairs = conn_pairs.groupby("target_gid")["src_gid"].apply(list).to_dict()
+                gid_pairs = (
+                    conn_pairs.groupby("target_gid")["src_gid"].apply(list).to_dict()
+                )
                 num_connections = len(conn_pairs)
                 assert gid_pairs_comparison == gid_pairs
                 assert num_connections == np.around(

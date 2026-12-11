@@ -315,7 +315,7 @@ def neymotin_2020_model(
         use_dataframe=use_dataframe,
     )
     if isinstance(use_dataframe, str):
-        use_dataframe = pd.read_pickle(use_dataframe)  
+        use_dataframe = pd.read_pickle(use_dataframe)
         check = validate_Connectivity_df(use_dataframe)
     delay = net.delay
 
@@ -331,9 +331,7 @@ def neymotin_2020_model(
         loc = "proximal"
         for target_cell in ["L2_pyramidal", "L5_pyramidal"]:
             for receptor in ["nmda", "ampa"]:
-                key = (
-                    f"gbar_{_short_name(target_cell)}_{_short_name(target_cell)}_{receptor}"
-                )
+                key = f"gbar_{_short_name(target_cell)}_{_short_name(target_cell)}_{receptor}"
                 weight = net._params[key]
                 net.add_connection(
                     target_cell,
@@ -354,7 +352,9 @@ def neymotin_2020_model(
         for receptor in ["gabaa", "gabab"]:
             key = f"gbar_L2Basket_L2Pyr_{receptor}"
             weight = net._params[key]
-            net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+            net.add_connection(
+                src_cell, target_cell, loc, receptor, weight, delay, lamtha
+            )
 
         # layer5 Basket -> layer5 Pyr
         src_cell = "L5_basket"
@@ -364,7 +364,9 @@ def neymotin_2020_model(
         for receptor in ["gabaa", "gabab"]:
             key = f"gbar_L5Basket_{_short_name(target_cell)}_{receptor}"
             weight = net._params[key]
-            net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+            net.add_connection(
+                src_cell, target_cell, loc, receptor, weight, delay, lamtha
+            )
 
         # layer2 Pyr -> layer5 Pyr
         src_cell = "L2_pyramidal"
@@ -373,7 +375,9 @@ def neymotin_2020_model(
         for loc in ["proximal", "distal"]:
             key = f"gbar_L2Pyr_{_short_name(target_cell)}"
             weight = net._params[key]
-            net.add_connection(src_cell, target_cell, loc, receptor, weight, delay, lamtha)
+            net.add_connection(
+                src_cell, target_cell, loc, receptor, weight, delay, lamtha
+            )
 
         # layer2 Basket -> layer5 Pyr
         src_cell = "L2_basket"

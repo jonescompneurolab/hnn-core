@@ -799,11 +799,7 @@ def remove_nulled_drives(net):
         invalid_time = (
             t_start is not None
             and t_stop is not None
-            and (
-                t_start > t_stop
-                or t_start < 0
-                or t_stop < 0
-            )
+            and (t_start > t_stop or t_start < 0 or t_stop < 0)
         )
 
         if invalid_time or not _any_positive_weights(drive):

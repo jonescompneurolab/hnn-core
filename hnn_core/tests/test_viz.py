@@ -949,7 +949,9 @@ def test_network_visualization(fix_net_model, request, use_dataframe):
     net_model = request.getfixturevalue(fix_net_model)
     if use_dataframe and fix_net_model == "fix_net_duecker_ET":
         pytest.skip("DataFrame connectivity is only available for the Neymotin model")
-    net, net_customizations = net_model(reduced=True, **({"use_dataframe": True} if use_dataframe else {}))
+    net, net_customizations = net_model(
+        reduced=True, **({"use_dataframe": True} if use_dataframe else {})
+    )
     inh_name_suffix = net_customizations["inh_name_suffix"]
     plot_cells(net)
     ax = net.cell_types["L2_pyramidal"]["cell_object"].plot_morphology()
@@ -1029,7 +1031,9 @@ def test_network_visualization(fix_net_model, request, use_dataframe):
     # test interactive clicking updates the position of src_cell in plot
     if use_dataframe:
         last_idx = net.connectivity_df["conn_idx"].max()
-        net.connectivity_df = net.connectivity_df[net.connectivity_df["conn_idx"] != last_idx]
+        net.connectivity_df = net.connectivity_df[
+            net.connectivity_df["conn_idx"] != last_idx
+        ]
     else:
         del net.connectivity[-1]
         conn_idx = len(net.connectivity) - 1
@@ -1044,7 +1048,9 @@ def test_network_visualization(fix_net_model, request, use_dataframe):
         probability=0.8,
     )
     if use_dataframe:
-        conn_idx = pick_connection_from_dataframe(net, src_gids="L2_pyramidal", target_gids="L5_basket")[-1]
+        conn_idx = pick_connection_from_dataframe(
+            net, src_gids="L2_pyramidal", target_gids="L5_basket"
+        )[-1]
     fig = plot_cell_connectivity(net, conn_idx, show=False)
     ax_src, ax_target, _ = fig.axes
 

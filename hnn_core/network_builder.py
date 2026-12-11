@@ -431,10 +431,15 @@ class NetworkBuilder(object):
                             gid_pairs = self.net.connectivity[conn_idx]["gid_pairs"]
                             if src_gid in gid_pairs:
                                 target_gids.update(
-                                    self.net.connectivity[conn_idx]["gid_pairs"][src_gid]
+                                    self.net.connectivity[conn_idx]["gid_pairs"][
+                                        src_gid
+                                    ]
                                 )
                     for target_gid in target_gids:
-                        if target_gid in self._gid_list and src_gid not in self._gid_list:
+                        if (
+                            target_gid in self._gid_list
+                            and src_gid not in self._gid_list
+                        ):
                             self._gid_list.append(src_gid)
             else:
                 # round robin assignment of drive gids
@@ -478,7 +483,13 @@ class NetworkBuilder(object):
                 if self.net.use_dataframe:
                     target_df = self.net.connectivity_df.loc[
                         self.net.connectivity_df["target_gid"] == gid,
-                        ["src_type", "target_type", "actual_section", "segX", "receptor"],
+                        [
+                            "src_type",
+                            "target_type",
+                            "actual_section",
+                            "segX",
+                            "receptor",
+                        ],
                     ].drop_duplicates()
                 if src_type_metadata.get("measure_dipole", False):
                     cell.build(target_df=target_df, sec_name_apical="apical_trunk")
@@ -589,7 +600,7 @@ class NetworkBuilder(object):
         Each row of the DataFrame represents a connection and contains the
         information required to identify the source and target cell types and
         configure the corresponding synapse.
-    """
+        """
         net = self.net
         df = net.connectivity_df
 
