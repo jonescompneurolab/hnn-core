@@ -169,7 +169,7 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
         errors.append("conn_dataframe is empty.")
         if raise_on_error and errors:
             raise ValueError(f"Connectivity Dataframe is empty")
-        # we will have to terminate in between as cant do any operation on empty ddataframe
+        # we will have to terminate in between as can't do any operation on empty 
             return errors
 
     # dataframe lacks some columns    
@@ -191,7 +191,7 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
     if len(null_counts) > 0:
         errors.append("Null values in: " + ", ".join(f"{col} ({count})" for col, count in null_counts.items()))
 
-    #for every numerical coulmn , it confirms whether it is numeric or not
+    #for every numerical column , it confirms whether it is numeric or not
     for col in numerical_columns:
         if not pd.api.types.is_numeric_dtype(df[col]):
             errors.append(f"'{col}' is not numeric (dtype={df[col].dtype})")
@@ -201,7 +201,7 @@ def validate_Connectivity_df(net,df, raise_on_error=True):
             bad_indices = df.index[non_finite_mask].tolist()[:10]
             errors.append(f"'{col}' has {non_finite_mask.sum()} non-finite value(s) at {bad_indices}")
 
-    #checks whether a positive columns doesnt contain negative values
+    #checks whether a positive columns doesn't contain negative values
     for column_name in positive_columns:
         if column_name not in df.columns or not pd.api.types.is_numeric_dtype(df[column_name]):
             continue
@@ -983,7 +983,7 @@ class Network:
             return False
 
         if not self.connectivity_df.equals(other.connectivity_df):
-            #self improvemnt . earlier i was earlier doing like  
+            #self improvement . earlier i was earlier doing like  
 
             #if self.connectivty_df != other.connectivity_df ->
             #this would return a dataframe of true or false. Foolish me 
