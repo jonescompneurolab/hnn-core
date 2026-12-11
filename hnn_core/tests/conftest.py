@@ -286,6 +286,7 @@ def fix_net_neymotin_2020():
         reduced=False,
         electrode_array=None,
         featureful_reduced_network=False,
+        use_dataframe=False,
     ):
         if featureful_reduced_network and (
             add_erp_drives
@@ -332,6 +333,7 @@ def fix_net_neymotin_2020():
             net = neymotin_2020_model(
                 add_erp_drives=add_erp_drives,
                 mesh_shape=mesh_shape,
+                use_dataframe=use_dataframe,
             )
             if reduced and add_erp_drives:
                 # Shorten when the drives start, since we usually use a shorter
@@ -353,6 +355,7 @@ def fix_net_neymotin_2020():
                 add_erp_drives=True,
                 legacy_mode=False,
                 mesh_shape=(3, 3),
+                use_dataframe=use_dataframe,
             )
             # Adding bias
             tonic_bias = {

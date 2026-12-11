@@ -89,7 +89,11 @@ def simulate_dipole(
     if n_trials < 1:
         raise ValueError("Invalid number of simulations: %d" % n_trials)
 
-    if not net.connectivity:
+    if net.use_dataframe is False:
+        no_connections = not net.connectivity
+    else:
+        no_connections = net.connectivity_df.empty
+    if no_connections:
         warnings.warn(
             "No connections instantiated in network. Consider using "
             "net = neymotin_2020_model() or net = law_2021_model() to "

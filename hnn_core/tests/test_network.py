@@ -31,6 +31,7 @@ from hnn_core.network import (
     _create_cell_coords,
     _get_cell_index_by_synapse_type,
     pick_connection,
+    pick_connection_from_dataframe,
 )
 from hnn_core.network_builder import NetworkBuilder
 from hnn_core.network_models import add_erp_drives_to_jones_model
@@ -39,13 +40,11 @@ from hnn_core.viz import plot_dipole
 hnn_core_root = Path(hnn_core.__file__).parent
 
 
-@pytest.fixture(scope="module")
-def base_network():
-    """Base Network object with connections and drives (NOT a "network model")"""
-    # We can't use fix_default_params here because that is a function-scoped fixture,
-    # but this one is module-scoped.
-    params = read_params(hnn_core_root / "param" / "default.json")
-    net = Network(params, legacy_mode=False)
+def _build_base_network(use_dataframe=False):
+    """Build the base network used by base_network / base_network parametrized"""
+    params_fname = hnn_core_root / "param" / "default.json"
+    params = read_params(params_fname)
+    net = Network(params, legacy_mode=False, use_dataframe=use_dataframe)
     # add some basic local network connectivity
     # layer2 Pyr -> layer2 Pyr
     # layer5 Pyr -> layer5 Pyr
@@ -113,6 +112,12 @@ def base_network():
     return net, params
 
 
+@pytest.fixture(scope="class")
+def base_network():
+    """Base Network with connections and drives"""
+    return _build_base_network(use_dataframe=False)
+
+
 def test_create_cell_coords():
     layer_dict = _create_cell_coords(
         n_pyr_x=3, n_pyr_y=3, z_coord=1307.4, inplane_distance=1.0
@@ -128,8 +133,9 @@ def test_create_cell_coords():
     assert len(layer_dict["L5_bottom"]) == 9
 
 
+@pytest.mark.parametrize("use_dataframe", [False, True])
 @pytest.mark.parametrize("mesh_shape", [(1, 1), (2, 2), (2, 3)])
-def test_custom_network_coords(mesh_shape, fix_default_params):
+def test_custom_network_coords(mesh_shape, fix_default_params, use_dataframe):
     params = fix_default_params
 
     # network with custom cell types and positions (an irregular one)
@@ -178,11 +184,17 @@ def test_custom_network_coords(mesh_shape, fix_default_params):
                 match="Zero distance between cells of type 'L2_pyramidal' in the Y",
             ):
                 custom_net = Network(
-                    params, pos_dict=custom_pos_dict, cell_types=custom_cell_types
+                    params,
+                    pos_dict=custom_pos_dict,
+                    cell_types=custom_cell_types,
+                    use_dataframe=use_dataframe,
                 )
     else:
         custom_net = Network(
-            params, pos_dict=custom_pos_dict, cell_types=custom_cell_types
+            params,
+            pos_dict=custom_pos_dict,
+            cell_types=custom_cell_types,
+            use_dataframe=use_dataframe,
         )
     assert "L2_pyramidal" in custom_net.cell_types
     assert "L5_pyramidal" in custom_net.cell_types
@@ -269,7 +281,12 @@ def test_custom_network_coords(mesh_shape, fix_default_params):
         assert drive_name in custom_net.external_drives
 
     # Pick_connection check in custom_net
-    conn_indices = pick_connection(net=custom_net, src_gids="test_drive")
+    if not use_dataframe:
+        conn_indices = pick_connection(net=custom_net, src_gids="test_drive")
+    else:
+        conn_indices = pick_connection_from_dataframe(
+            net=custom_net, src_gids="test_drive"
+        )
     assert len(conn_indices) > 0
 
     # checking drives and check events
@@ -429,7 +446,10 @@ def test_custom_network_coords_validation(fix_default_params):
 
 # `neymotin_2020_model` is used explicitly here for testing params etc., so its fixture
 # is not used here intentionally.
-def test_network_models(fix_net_law_2021, fix_net_calcium, fix_net_duecker_ET):
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_network_models(
+    use_dataframe, fix_net_law_2021, fix_net_calcium, fix_net_duecker_ET
+):
     """Test model instantiations of the network object"""
     # Law 2021 model
     # ----------------------------------------------------------------------------------
@@ -453,14 +473,20 @@ def test_network_models(fix_net_law_2021, fix_net_calcium, fix_net_duecker_ET):
     # Check add_default_erp() and input arguments to neymotin_2020_model
     # ----------------------------------------------------------------------------------
     params_fname = hnn_core_root / "param" / "default.json"
-    net_default = neymotin_2020_model()
-    net_params_str = neymotin_2020_model(params=str(params_fname))
+    net_default = neymotin_2020_model(use_dataframe=use_dataframe)
+    net_params_str = neymotin_2020_model(
+        use_dataframe=use_dataframe, params=str(params_fname)
+    )
     assert net_default == net_params_str
-    net_params_path = neymotin_2020_model(params=params_fname)
+    net_params_path = neymotin_2020_model(
+        use_dataframe=use_dataframe, params=params_fname
+    )
     assert net_default == net_params_path
-    net_params_dict = neymotin_2020_model(params=read_params(params_fname))
+    net_params_dict = neymotin_2020_model(
+        use_dataframe=use_dataframe, params=read_params(params_fname)
+    )
     assert net_default == net_params_dict
-    net_params_none = neymotin_2020_model(params=None)
+    net_params_none = neymotin_2020_model(use_dataframe=use_dataframe, params=None)
     assert net_default == net_params_none
 
     with pytest.warns(
@@ -471,6 +497,9 @@ def test_network_models(fix_net_law_2021, fix_net_calcium, fix_net_duecker_ET):
         with pytest.raises(TypeError, match="tstart must be"):
             add_erp_drives_to_jones_model(net=net_default, tstart="invalid_input")
     n_conn = len(net_default.connectivity)
+    # df testing
+    n_conn_df = net_default.connectivity_df["conn_idx"].nunique()
+
     for cell_name in ["L5_pyramidal", "L2_pyramidal"]:
         assert len(net_default.pos_dict[cell_name]) == 100
     with pytest.warns(
@@ -481,7 +510,10 @@ def test_network_models(fix_net_law_2021, fix_net_calcium, fix_net_duecker_ET):
         assert drive_name in net_default.external_drives.keys()
     # 14 drive connections are added as follows: evdist1: 3 ampa + 3 nmda,
     # evprox1: 4 ampa, evprox2: 4 ampa
-    assert len(net_default.connectivity) == n_conn + 14
+    if not use_dataframe:
+        assert len(net_default.connectivity) == n_conn + 14
+    else:
+        assert net_default.connectivity_df["conn_idx"].nunique() == n_conn_df + 14
 
     # Calcium model
     # ----------------------------------------------------------------------------------
@@ -996,16 +1028,23 @@ def test_network_reset_to_original_cell_positions(
 
 
 @pytest.mark.parametrize(
-    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
+    "fix_net_model,use_dataframe",
+    [
+        ("fix_net_neymotin_2020", False),
+        ("fix_net_neymotin_2020", True),
+        ("fix_net_duecker_ET", False),
+    ],
 )
-def test_network_drives(fix_default_params, fix_net_model, request):
+def test_network_drives(fix_default_params, fix_net_model, request, use_dataframe):
     """Test manipulation of drives in the network object."""
     with pytest.raises(TypeError, match="params must be an instance of dict"):
         Network("hello")
 
     params = fix_default_params
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model()
+    net, net_customizations = net_model(
+        **({"use_dataframe": True} if use_dataframe else {})
+    )
     inh_name_suffix = net_customizations["inh_name_suffix"]
     short_inh_name_suffix = net_customizations["short_inh_name_suffix"]
 
@@ -1189,24 +1228,44 @@ def test_network_drives(fix_default_params, fix_net_model, request):
     # source gids by target type
     drive_src_list = list()
     for target_type in net.cell_types:
-        conn_idxs = pick_connection(net, src_gids="evprox1", target_gids=target_type)
-        src_set = set()
-        for conn_idx in conn_idxs:
-            src_set.update(net.connectivity[conn_idx]["src_gids"])
+        if not use_dataframe:
+            conn_idxs = pick_connection(
+                net, src_gids="evprox1", target_gids=target_type
+            )
+            src_set = set()
+            for conn_idx in conn_idxs:
+                src_set.update(net.connectivity[conn_idx]["src_gids"])
+        else:
+            conn_idxs = pick_connection_from_dataframe(
+                net, src_gids="evprox1", target_gids=target_type
+            )
+            src_set = set(
+                net.connectivity_df.loc[
+                    net.connectivity_df["conn_idx"].isin(conn_idxs), "src_gid"
+                ]
+            )
         drive_src_list.extend(sorted(src_set))
     assert np.array_equal(drive_src_list, sorted(drive_src_list))
 
     # Check drive dict structure for each external drive
     for drive_idx, drive in enumerate(net.external_drives.values()):
         # Check that connectivity sources correspond to gid_ranges
-        conn_idxs = pick_connection(net, src_gids=drive["name"])
-        this_src_gids = set(
-            [
-                gid
-                for conn_idx in conn_idxs
-                for gid in net.connectivity[conn_idx]["src_gids"]
-            ]
-        )  # NB set: globals
+        if not use_dataframe:
+            conn_idxs = pick_connection(net, src_gids=drive["name"])
+            this_src_gids = set(
+                [
+                    gid
+                    for conn_idx in conn_idxs
+                    for gid in net.connectivity[conn_idx]["src_gids"]
+                ]
+            )  # NB set: globals
+        else:
+            conn_idxs = pick_connection_from_dataframe(net, src_gids=drive["name"])
+            this_src_gids = set(
+                net.connectivity_df.loc[
+                    net.connectivity_df["conn_idx"].isin(conn_idxs), "src_gid"
+                ]
+            )
         assert sorted(this_src_gids) == list(net.gid_ranges[drive["name"]])
         # Check type-specific dynamics and events
         n_drive_cells = drive["n_drive_cells"]
@@ -1261,23 +1320,44 @@ def test_network_drives(fix_default_params, fix_net_model, request):
     # check select excitatory (AMPA+NMDA) synaptic weights and delays
     for drive_name in drive_weights:
         for target_type in drive_weights[drive_name]:
-            conn_idxs = pick_connection(
-                net, src_gids=drive_name, target_gids=target_type
-            )
-            for conn_idx in conn_idxs:
-                drive_conn = net.connectivity[conn_idx]
-                # weights
-                assert_allclose(
-                    drive_conn["nc_dict"]["A_weight"],
-                    drive_weights[drive_name][target_type],
-                    rtol=1e-12,
+            if not use_dataframe:
+                conn_idxs = pick_connection(
+                    net, src_gids=drive_name, target_gids=target_type
                 )
-                # delays
-                assert_allclose(
-                    drive_conn["nc_dict"]["A_delay"],
-                    drive_delays[drive_name][target_type],
-                    rtol=1e-12,
+                for conn_idx in conn_idxs:
+                    drive_conn = net.connectivity[conn_idx]
+                    # weights
+                    assert_allclose(
+                        drive_conn["nc_dict"]["A_weight"],
+                        drive_weights[drive_name][target_type],
+                        rtol=1e-12,
+                    )
+                    # delays
+                    assert_allclose(
+                        drive_conn["nc_dict"]["A_delay"],
+                        drive_delays[drive_name][target_type],
+                        rtol=1e-12,
+                    )
+            else:
+                conn_idxs = pick_connection_from_dataframe(
+                    net, src_gids=drive_name, target_gids=target_type
                 )
+                for conn_idx in conn_idxs:
+                    drive_conn = net.connectivity_df[
+                        net.connectivity_df["conn_idx"] == conn_idx
+                    ]
+                    # weights
+                    assert_allclose(
+                        drive_conn["weight"],
+                        drive_weights[drive_name][target_type],
+                        rtol=1e-12,
+                    )
+                    # delays
+                    assert_allclose(
+                        drive_conn["delay"],
+                        drive_delays[drive_name][target_type],
+                        rtol=1e-12,
+                    )
 
     # array of simulation times is created in Network.__init__, but passed
     # to CellResponse-constructor for storage (Network is agnostic of time)
@@ -1347,7 +1427,8 @@ def test_network_drives(fix_default_params, fix_net_model, request):
     assert nc.threshold == params["threshold"]
 
 
-def test_network_drives_legacy(fix_default_params):
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_network_drives_legacy(fix_default_params, use_dataframe):
     """Test manipulation of drives in the network object under legacy mode."""
     params = fix_default_params
     # add rhythmic inputs (i.e., a type of common input)
@@ -1369,7 +1450,12 @@ def test_network_drives_legacy(fix_default_params):
         _ = calcium_model(legacy_mode=True)
         _ = Network(params, legacy_mode=True)
 
-    net = neymotin_2020_model(params, legacy_mode=True, add_drives_from_params=True)
+    net = neymotin_2020_model(
+        params,
+        legacy_mode=True,
+        add_drives_from_params=True,
+        use_dataframe=use_dataframe,
+    )
 
     # instantiate drive events for NetworkBuilder
     net._instantiate_drives(tstop=params["tstop"], n_trials=params["N_trials"])
@@ -1394,14 +1480,22 @@ def test_network_drives_legacy(fix_default_params):
     # Check drive dict structure for each external drive
     for drive in net.external_drives.values():
         # Check that connectivity sources correspond to gid_ranges
-        conn_idxs = pick_connection(net, src_gids=drive["name"])
-        this_src_gids = set(
-            [
-                gid
-                for conn_idx in conn_idxs
-                for gid in net.connectivity[conn_idx]["src_gids"]
-            ]
-        )  # NB set: globals
+        if not use_dataframe:
+            conn_idxs = pick_connection(net, src_gids=drive["name"])
+            this_src_gids = set(
+                [
+                    gid
+                    for conn_idx in conn_idxs
+                    for gid in net.connectivity[conn_idx]["src_gids"]
+                ]
+            )  # NB set: globals
+        else:
+            conn_idxs = pick_connection_from_dataframe(net, src_gids=drive["name"])
+            this_src_gids = set(
+                net.connectivity_df.loc[
+                    net.connectivity_df["conn_idx"].isin(conn_idxs), "src_gid"
+                ]
+            )  # NB set: globals
         assert sorted(this_src_gids) == list(net.gid_ranges[drive["name"]])
         # Check type-specific dynamics and events
         n_drive_cells = drive["n_drive_cells"]
@@ -1465,16 +1559,30 @@ def test_network_drives_legacy(fix_default_params):
     }
     for drive_name in target_weights:
         for target_type in target_weights[drive_name]:
-            conn_idxs = pick_connection(
-                net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
-            )
-            for conn_idx in conn_idxs:
-                drive_conn = net.connectivity[conn_idx]
-                assert_allclose(
-                    drive_conn["nc_dict"]["A_weight"],
-                    target_weights[drive_name][target_type],
-                    rtol=1e-12,
+            if not use_dataframe:
+                conn_idxs = pick_connection(
+                    net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
                 )
+                for conn_idx in conn_idxs:
+                    drive_conn = net.connectivity[conn_idx]
+                    assert_allclose(
+                        drive_conn["nc_dict"]["A_weight"],
+                        target_weights[drive_name][target_type],
+                        rtol=1e-12,
+                    )
+            else:
+                conn_idxs = pick_connection_from_dataframe(
+                    net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
+                )
+                for conn_idx in conn_idxs:
+                    drive_conn = net.connectivity_df[
+                        net.connectivity_df["conn_idx"] == conn_idx
+                    ]
+                    assert_allclose(
+                        drive_conn["weight"],
+                        target_weights[drive_name][target_type],
+                        rtol=1e-12,
+                    )
 
     # check select synaptic delays
     target_delays = {
@@ -1484,17 +1592,30 @@ def test_network_drives_legacy(fix_default_params):
     }
     for drive_name in target_delays:
         for target_type in target_delays[drive_name]:
-            conn_idxs = pick_connection(
-                net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
-            )
-            for conn_idx in conn_idxs:
-                drive_conn = net.connectivity[conn_idx]
-                assert_allclose(
-                    drive_conn["nc_dict"]["A_delay"],
-                    target_delays[drive_name][target_type],
-                    rtol=1e-12,
+            if not use_dataframe:
+                conn_idxs = pick_connection(
+                    net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
                 )
-
+                for conn_idx in conn_idxs:
+                    drive_conn = net.connectivity[conn_idx]
+                    assert_allclose(
+                        drive_conn["nc_dict"]["A_delay"],
+                        target_delays[drive_name][target_type],
+                        rtol=1e-12,
+                    )
+            else:
+                conn_idxs = pick_connection_from_dataframe(
+                    net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
+                )
+                for conn_idx in conn_idxs:
+                    drive_conn = net.connectivity_df[
+                        net.connectivity_df["conn_idx"] == conn_idx
+                    ]
+                    assert_allclose(
+                        drive_conn["delay"],
+                        target_delays[drive_name][target_type],
+                        rtol=1e-12,
+                    )
     # array of simulation times is created in Network.__init__, but passed
     # to CellResponse-constructor for storage (Network is agnostic of time)
     with pytest.raises(TypeError, match="'times' is an np.ndarray of simulation times"):
@@ -1520,8 +1641,9 @@ def test_network_drives_legacy(fix_default_params):
     )
 
 
-def test_network_connectivity(base_network):
-    net, params = deepcopy(base_network)
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_network_connectivity(use_dataframe):
+    net, params = _build_base_network(use_dataframe=use_dataframe)
 
     # instantiate drive events and artificial cells for NetworkBuilder
     net._instantiate_drives(tstop=10.0, n_trials=1)
@@ -1562,7 +1684,7 @@ def test_network_connectivity(base_network):
     )
     net.add_connection(**kwargs_default)  # smoke test
     kwargs_trunk = kwargs_default.copy()
-    kwargs_trunk["loc"] = "apical_trunk"
+    kwargs_trunk["loc"] = "apical_tuft"
     kwargs_trunk["receptor"] = "nmda"
     net.add_connection(**kwargs_trunk)
     network_builder = NetworkBuilder(net)
@@ -1573,16 +1695,16 @@ def test_network_connectivity(base_network):
     nc = network_builder.ncs["L2Pyr_L2Pyr_ampa"][-1]
     assert_allclose(nc.weight[0], kwargs_default["weight"])
 
-    # Check apical_trunk targeted connection count increased by right number
-    # (2*2 connections between cells, 1 section i.e. apical_turnk)
+    # Check apical_tuft targeted connection count increased by right number
+    # (2*2 connections between cells, 1 section i.e. apical_tuft)
     assert len(network_builder.ncs["L2Pyr_L2Pyr_nmda"]) == n_conn_trunk + 4
     nc = network_builder.ncs["L2Pyr_L2Pyr_nmda"][-1]
     assert_allclose(nc.weight[0], kwargs_trunk["weight"])
-    # Check that exactly 4 apical_trunk connections appended
+    # Check that exactly 4 apical_tuft connections appended
     for idx in range(1, 5):
         assert (
             network_builder.ncs["L2Pyr_L2Pyr_nmda"][-idx].postseg().__str__()
-            == "L2Pyr_apical_trunk(0.5)"
+            == "L2Pyr_apical_tuft(0.5)"
         )
     assert (
         network_builder.ncs["L2Pyr_L2Pyr_nmda"][-5].postseg().__str__()
@@ -1655,14 +1777,32 @@ def test_network_connectivity(base_network):
     kwargs = kwargs_default.copy()
     kwargs["probability"] = 0.5
     net.add_connection(**kwargs)
-    n_connections = np.sum(
-        [len(t_gids) for t_gids in net.connectivity[-2]["gid_pairs"].values()]
-    )
-    n_connections_new = np.sum(
-        [len(t_gids) for t_gids in net.connectivity[-1]["gid_pairs"].values()]
-    )
-    assert n_connections_new == np.round(n_connections * 0.5).astype(int)
-    assert net.connectivity[-1]["probability"] == 0.5
+
+    if not use_dataframe:
+        n_connections = np.sum(
+            [len(t_gids) for t_gids in net.connectivity[-2]["gid_pairs"].values()]
+        )
+        n_connections_new = np.sum(
+            [len(t_gids) for t_gids in net.connectivity[-1]["gid_pairs"].values()]
+        )
+        assert n_connections_new == np.round(n_connections * 0.5).astype(int)
+        assert net.connectivity[-1]["probability"] == 0.5
+    else:
+        last_counter = net.connectivity_df["conn_idx"].max()
+        n_connections_df = len(
+            net.connectivity_df[net.connectivity_df["conn_idx"] == last_counter - 1]
+        )
+        n_connections_new_df = len(
+            net.connectivity_df[net.connectivity_df["conn_idx"] == last_counter]
+        )
+        assert n_connections_new_df == np.round(n_connections_df * 0.5).astype(int)
+        assert (
+            net.connectivity_df.loc[
+                net.connectivity_df["conn_idx"] == last_counter, "probability"
+            ]
+            == 0.5
+        ).all()
+
     with pytest.raises(ValueError, match="probability must be"):
         kwargs = kwargs_default.copy()
         kwargs["probability"] = -1.0
@@ -1677,12 +1817,18 @@ def test_network_connectivity(base_network):
         kwargs["receptor"] = "ampa"
         net.add_connection(**kwargs)
 
-    # Test removing connections from net.connectivity
+    # Test removing connections from net.connectivity / net.connectivity_df
     # Needs to be updated if number of drives change in preceding tests
     net.clear_connectivity()
-    assert len(net.connectivity) == 4  # 2 drives x 2 target cell types
+    if not use_dataframe:
+        assert len(net.connectivity) == 4  # 2 drives x 2 target cell types
+    else:
+        assert net.connectivity_df["conn_idx"].nunique() == 4
     net.clear_drives()
-    assert len(net.connectivity) == 0
+    if not use_dataframe:
+        assert len(net.connectivity) == 0
+    else:
+        assert len(net.connectivity_df) == 0
 
     with pytest.warns(UserWarning, match="No connections"):
         simulate_dipole(net, tstop=40, dt=0.5)
@@ -1813,10 +1959,11 @@ def test_tonic_biases_non_gid(fix_net_model, request):
     assert np.isclose(net.external_biases["tonic_soma"]["L5_pyramidal"]["tstop"], 10.0)
 
 
-def test_tonic_biases_legacy_params_api(fix_default_params):
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_tonic_biases_legacy_params_api(fix_default_params, use_dataframe):
     """Test that the legacy 'params' API for tonic biases is still functional."""
     params = fix_default_params
-    net = Network(params)
+    net = Network(params, use_dataframe=use_dataframe)
     # add arbitrary local network connectivity to avoid simulation warning
     net.add_connection(
         src_gids="L2_pyramidal",
@@ -1829,7 +1976,7 @@ def test_tonic_biases_legacy_params_api(fix_default_params):
     )
     with pytest.raises(ValueError, match="parameter may be missing"):
         params["Itonic_T_L2Pyr_soma"] = 5.0
-        net = Network(params, add_drives_from_params=True)
+        net = Network(params, add_drives_from_params=True, use_dataframe=use_dataframe)
 
     params.update(
         {
@@ -1847,12 +1994,12 @@ def test_tonic_biases_legacy_params_api(fix_default_params):
         }
     )
     # old API
-    net = Network(params, add_drives_from_params=True)
+    net = Network(params, add_drives_from_params=True, use_dataframe=use_dataframe)
     assert "tonic" in net.external_biases
     assert "L2_pyramidal" in net.external_biases["tonic"]
 
     # new API
-    net = Network(params)
+    net = Network(params, use_dataframe=use_dataframe)
     good_amplitude = {"L2_pyramidal": 1.0, "L5_basket": 0.5}
     net.add_tonic_bias(amplitude=good_amplitude)
 
@@ -1867,9 +2014,14 @@ def test_tonic_biases_legacy_params_api(fix_default_params):
 
 
 @pytest.mark.parametrize(
-    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
+    "fix_net_model,use_dataframe",
+    [
+        ("fix_net_neymotin_2020", False),
+        ("fix_net_neymotin_2020", True),
+        ("fix_net_duecker_ET", False),
+    ],
 )
-def test_tonic_biases_gid_routing(fix_net_model, request):
+def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     """Test routing and simulation of gids to cell types when biasing multiple cell types."""
     net_model = request.getfixturevalue(fix_net_model)
 
@@ -1881,7 +2033,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
     ):
         """Helper function to test that gid and amplitude variants route and simulate correctly."""
         for gid_input, amplitude_input in zip(gid_inputs, amplitude_inputs):
-            net, _ = net_model()
+            net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
             net.clear_connectivity()
 
             net.add_tonic_bias(
@@ -1912,7 +2064,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
     # bias correctly and, when simulated, only that GID spikes.
     # ----------------------------------------------------------------------------------
     # We will test for all styles of `gid` input that produce this same routing
-    net, _ = net_model()
+    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
     target_gid = 35
     cell_type = "L2_pyramidal"
     # Pre-check that GID is Correct type
@@ -1938,7 +2090,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
     # Test that in an empty network, adding a bias for a list of GIDs both creates the
     # bias correctly and, when simulated, only those GIDs spikes.
     # ----------------------------------------------------------------------------------
-    net, _ = net_model()
+    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
     net.clear_connectivity()
     target_gids = [56, 67]
     cell_type = "L2_pyramidal"
@@ -1964,7 +2116,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
     # Test that in an empty network, adding a bias for a list of GIDs of multiple cell
     # types creates the bias correctly and, when simulated, only those GIDs spikes.
     # ----------------------------------------------------------------------------------
-    net, _ = net_model()
+    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
     net.clear_connectivity()
     target_gids = [56, 67, 173]
     cell_types = ["L2_pyramidal", "L5_pyramidal"]
@@ -2001,7 +2153,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
     # type and ALL GIDs of another cell type creates the bias correctly and, when
     # simulated, only those GIDs spikes.
     # ----------------------------------------------------------------------------------
-    net, _ = net_model()
+    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
     net.clear_connectivity()
     target_gids = [56, 67]
     target_gids.extend(list(net.gid_ranges["L5_pyramidal"]))
@@ -2041,7 +2193,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
     # compatibility), amplitude by itself, and our new gid argument.
     # ----------------------------------------------------------------------------------
     for cell_type in net.cell_types.keys():
-        net, _ = net_model()
+        net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
         kwargs_inputs = [
             {
                 "amplitude": 3,
@@ -2087,7 +2239,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request):
         ]
 
         for kwargs in kwargs_inputs:
-            net, _ = net_model()
+            net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
             net.clear_connectivity()
             net.add_tonic_bias(**kwargs)
             # Check that the bias is applied to all gids of that cell type
@@ -2414,12 +2566,19 @@ def test_network_models_mesh(fix_net_model, request):
 
 
 @pytest.mark.parametrize(
-    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
+    "fix_net_model,use_dataframe",
+    [
+        ("fix_net_neymotin_2020", False),
+        ("fix_net_neymotin_2020", True),
+        ("fix_net_duecker_ET", False),
+    ],
 )
-def test_set_global_synaptic_gains(fix_net_model, request):
+def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
     """Test synaptic gains setter"""
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model()
+    net, net_customizations = net_model(
+        **({"use_dataframe": True} if use_dataframe else {})
+    )
     inh_name_suffix = net_customizations["inh_name_suffix"]
     short_inh_name_suffix = net_customizations["short_inh_name_suffix"]
     nb_base = NetworkBuilder(net)
@@ -2441,32 +2600,86 @@ def test_set_global_synaptic_gains(fix_net_model, request):
 
     # Single argument check with copy
     net_updated = net.set_global_synaptic_gains(e_e=2.0, copy=True)
-    for conn in net_updated.connectivity:
-        if conn["src_type"] in e_cell_names and conn["target_type"] in e_cell_names:
-            assert conn["nc_dict"]["gain"] == 2.0
-        else:
-            assert conn["nc_dict"]["gain"] == 1.0
+    if not use_dataframe:
+        for conn in net_updated.connectivity:
+            if conn["src_type"] in e_cell_names and conn["target_type"] in e_cell_names:
+                assert conn["nc_dict"]["gain"] == 2.0
+            else:
+                assert conn["nc_dict"]["gain"] == 1.0
+    else:
+        conn_idxs = pick_connection_from_dataframe(
+            net_updated, src_gids=list(net_updated.cell_types)
+        )
+        for conn_idx in conn_idxs:
+            conn = net_updated.connectivity_df[
+                net_updated.connectivity_df["conn_idx"] == conn_idx
+            ]
+            if (
+                conn["src_type"].iloc[0] in e_cell_names
+                and conn["target_type"].iloc[0] in e_cell_names
+            ):
+                assert (conn["gain"] == 2.0).all()
+            else:
+                assert (conn["gain"] == 1.0).all()
+
     # Ensure that the original network gains did not change
-    for conn in net.connectivity:
-        assert conn["nc_dict"]["gain"] == 1.0
+    if not use_dataframe:
+        for conn in net.connectivity:
+            assert conn["nc_dict"]["gain"] == 1.0
+    else:
+        conn_idxs = pick_connection_from_dataframe(net, src_gids=list(net.cell_types))
+        for conn_idx in conn_idxs:
+            conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+            assert (conn["gain"] == 1.0).all()
 
     # Single argument with inplace change
     net.set_global_synaptic_gains(i_e=0.5, copy=False)
-    for conn in net.connectivity:
-        if conn["src_type"] in i_cell_names and conn["target_type"] in e_cell_names:
-            assert conn["nc_dict"]["gain"] == 0.5
-        else:
-            assert conn["nc_dict"]["gain"] == 1.0
+    if not use_dataframe:
+        for conn in net.connectivity:
+            if conn["src_type"] in i_cell_names and conn["target_type"] in e_cell_names:
+                assert conn["nc_dict"]["gain"] == 0.5
+            else:
+                assert conn["nc_dict"]["gain"] == 1.0
+    else:
+        conn_idxs = pick_connection_from_dataframe(net, src_gids=list(net.cell_types))
+        for conn_idx in conn_idxs:
+            conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+            if (
+                conn["src_type"].iloc[0] in i_cell_names
+                and conn["target_type"].iloc[0] in e_cell_names
+            ):
+                assert (conn["gain"] == 0.5).all()
+            else:
+                assert (conn["gain"] == 1.0).all()
 
     # Two argument check
     net.set_global_synaptic_gains(i_e=0.5, i_i=0.25, copy=False)
-    for conn in net.connectivity:
-        if conn["src_type"] in i_cell_names and conn["target_type"] in e_cell_names:
-            assert conn["nc_dict"]["gain"] == 0.5
-        elif conn["src_type"] in i_cell_names and conn["target_type"] in i_cell_names:
-            assert conn["nc_dict"]["gain"] == 0.25
-        else:
-            assert conn["nc_dict"]["gain"] == 1.0
+    if not use_dataframe:
+        for conn in net.connectivity:
+            if conn["src_type"] in i_cell_names and conn["target_type"] in e_cell_names:
+                assert conn["nc_dict"]["gain"] == 0.5
+            elif (
+                conn["src_type"] in i_cell_names and conn["target_type"] in i_cell_names
+            ):
+                assert conn["nc_dict"]["gain"] == 0.25
+            else:
+                assert conn["nc_dict"]["gain"] == 1.0
+    else:
+        conn_idxs = pick_connection_from_dataframe(net, src_gids=list(net.cell_types))
+        for conn_idx in conn_idxs:
+            conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+            if (
+                conn["src_type"].iloc[0] in i_cell_names
+                and conn["target_type"].iloc[0] in e_cell_names
+            ):
+                assert (conn["gain"] == 0.5).all()
+            elif (
+                conn["src_type"].iloc[0] in i_cell_names
+                and conn["target_type"].iloc[0] in i_cell_names
+            ):
+                assert (conn["gain"] == 0.25).all()
+            else:
+                assert (conn["gain"] == 1.0).all()
 
     # Check weights are altered
     def _get_weight(nb, conn_name, idx=0):
@@ -2494,7 +2707,10 @@ def test_set_global_synaptic_gains(fix_net_model, request):
     ) == 1
 
     # Verify network can be simulated with very heterogeneous gains
-    net.connectivity[1]["nc_dict"]["gain"] = 0.37
+    if not use_dataframe:
+        net.connectivity[1]["nc_dict"]["gain"] = 0.37
+    else:
+        net.connectivity_df.loc[net.connectivity_df["conn_idx"] == 1, "gain"] = 0.37
     dpls = simulate_dipole(net, tstop=40.0, dt=0.5, n_trials=1)
     assert len(dpls[0].times) > 0
 
@@ -2510,17 +2726,26 @@ class TestPickConnection:
         indices = pick_connection(**kwargs)
         assert len(indices) == 0
 
+    @pytest.mark.parametrize("use_dataframe", [False, True])
     @pytest.mark.parametrize("arg_name", ["src_gids", "target_gids"])
-    def test_1argument_gids_range(self, base_network, arg_name):
+    def test_1argument_gids_range(self, arg_name, use_dataframe):
         """Tests passing range as an argument value."""
-        net, _ = deepcopy(base_network)
+        net, _ = _build_base_network(use_dataframe=use_dataframe)
         test_range = range(2)
         kwargs = {"net": net, f"{arg_name}": test_range}
-        indices = pick_connection(**kwargs)
 
-        for conn_idx in indices:
-            assert set(test_range).issubset(net.connectivity[conn_idx][arg_name])
+        if not use_dataframe:
+            indices = pick_connection(**kwargs)
+            for conn_idx in indices:
+                assert set(test_range).issubset(net.connectivity[conn_idx][arg_name])
+        else:
+            df_col = {"src_gids": "src_gid", "target_gids": "target_gid"}[arg_name]
+            indices_df = pick_connection_from_dataframe(**kwargs)
+            gids_by_conn = net.connectivity_df.groupby("conn_idx")[df_col].apply(set)
+            for conn_idx in indices_df:
+                assert set(test_range).issubset(gids_by_conn[conn_idx])
 
+    @pytest.mark.parametrize("use_dataframe", [False, True])
     @pytest.mark.parametrize(
         "arg_name,value",
         [
@@ -2530,22 +2755,40 @@ class TestPickConnection:
             ("receptor", "gabaa"),
         ],
     )
-    def test_1argument_str(self, base_network, arg_name, value):
+    def test_1argument_str(self, arg_name, value, use_dataframe):
         """Tests passing string as an argument value."""
-        net, _ = deepcopy(base_network)
+        net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
-        indices = pick_connection(**kwargs)
 
-        for conn_idx in indices:
-            if arg_name in ("src_gids", "target_gids"):
-                # arg specifies a subset of item gids (within gid_ranges)
-                assert net.connectivity[conn_idx][arg_name].issubset(
-                    net.gid_ranges[value]
-                )
-            else:
-                # arg and item specify equivalent string descriptors
-                assert net.connectivity[conn_idx][arg_name] == value
+        if not use_dataframe:
+            indices = pick_connection(**kwargs)
+            for conn_idx in indices:
+                if arg_name in ("src_gids", "target_gids"):
+                    # arg specifies a subset of item gids (within gid_ranges)
+                    assert net.connectivity[conn_idx][arg_name].issubset(
+                        net.gid_ranges[value]
+                    )
+                else:
+                    # arg and item specify equivalent string descriptors
+                    assert net.connectivity[conn_idx][arg_name] == value
+        else:
+            df_col = {
+                "src_gids": "src_gid",
+                "target_gids": "target_gid",
+                "loc": "template_loc",
+                "receptor": "receptor",
+            }[arg_name]
+            indices_df = pick_connection_from_dataframe(**kwargs)
+            # group once instead of re-filtering the whole dataframe per conn_idx
+            grouped = net.connectivity_df.groupby("conn_idx")
+            for conn_idx in indices_df:
+                conn_rows = grouped.get_group(conn_idx)
+                if arg_name in ("src_gids", "target_gids"):
+                    assert set(conn_rows[df_col]).issubset(net.gid_ranges[value])
+                else:
+                    assert (conn_rows[df_col] == value).all()
 
+    @pytest.mark.parametrize("use_dataframe", [False, True])
     @pytest.mark.parametrize(
         "arg_name,value",
         [
@@ -2553,18 +2796,29 @@ class TestPickConnection:
             ("target_gids", 35),
         ],
     )
-    def test_1argument_gids_int(self, base_network, arg_name, value):
+    def test_1argument_gids_int(self, arg_name, value, use_dataframe):
         """Tests that connections are not missing when passing one gid."""
-        net, _ = deepcopy(base_network)
+        net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
-        indices = pick_connection(**kwargs)
 
-        for conn_idx in range(len(net.connectivity)):
-            if conn_idx in indices:
-                assert value in net.connectivity[conn_idx][arg_name]
-            else:
-                assert value not in net.connectivity[conn_idx][arg_name]
+        if not use_dataframe:
+            indices = pick_connection(**kwargs)
+            for conn_idx in range(len(net.connectivity)):
+                if conn_idx in indices:
+                    assert value in net.connectivity[conn_idx][arg_name]
+                else:
+                    assert value not in net.connectivity[conn_idx][arg_name]
+        else:
+            df_col = {"src_gids": "src_gid", "target_gids": "target_gid"}[arg_name]
+            indices_df = pick_connection_from_dataframe(**kwargs)
+            gids_by_conn = net.connectivity_df.groupby("conn_idx")[df_col].apply(set)
+            for conn_idx, gids in gids_by_conn.items():
+                if conn_idx in indices_df:
+                    assert value in gids
+                else:
+                    assert value not in gids
 
+    @pytest.mark.parametrize("use_dataframe", [False, True])
     @pytest.mark.parametrize(
         "arg_name,value",
         [
@@ -2572,20 +2826,31 @@ class TestPickConnection:
             ("target_gids", ["L2_pyramidal", "L5_pyramidal"]),
         ],
     )
-    def test_1argument_list_of_cell_types_str(self, base_network, arg_name, value):
+    def test_1argument_list_of_cell_types_str(self, arg_name, value, use_dataframe):
         """Tests passing a list of valid strings"""
-        net, _ = deepcopy(base_network)
+        net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
-        indices = pick_connection(**kwargs)
-
         true_gid_set = set(
             list(net.gid_ranges[value[0]]) + list(net.gid_ranges[value[1]])
         )
-        pick_gid_list = []
-        for idx in indices:
-            pick_gid_list.extend(net.connectivity[idx][arg_name])
-        assert true_gid_set == set(pick_gid_list)
 
+        if not use_dataframe:
+            indices = pick_connection(**kwargs)
+            pick_gid_list = []
+            for idx in indices:
+                pick_gid_list.extend(net.connectivity[idx][arg_name])
+            assert true_gid_set == set(pick_gid_list)
+        else:
+            # a single isin() mask covers all matched conn_idx at once -- no
+            # need to loop and re-filter per conn_idx.
+            df_col = {"src_gids": "src_gid", "target_gids": "target_gid"}[arg_name]
+            indices_df = pick_connection_from_dataframe(**kwargs)
+            pick_gid_list_df = net.connectivity_df.loc[
+                net.connectivity_df["conn_idx"].isin(indices_df), df_col
+            ].tolist()
+            assert true_gid_set == set(pick_gid_list_df)
+
+    @pytest.mark.parametrize("use_dataframe", [False, True])
     @pytest.mark.parametrize(
         "arg_name,value",
         [
@@ -2593,18 +2858,28 @@ class TestPickConnection:
             ("target_gids", [35, 34]),
         ],
     )
-    def test_1argument_list_of_gids_int(self, base_network, arg_name, value):
+    def test_1argument_list_of_gids_int(self, arg_name, value, use_dataframe):
         """Tests passing a list of valid ints."""
-        net, _ = deepcopy(base_network)
+        net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
-        indices = pick_connection(**kwargs)
 
-        true_idx_list = []
-        for idx, conn in enumerate(net.connectivity):
-            if any([val in conn[arg_name] for val in value]):
-                true_idx_list.append(idx)
-
-        assert indices == true_idx_list
+        if not use_dataframe:
+            indices = pick_connection(**kwargs)
+            true_idx_list = []
+            for idx, conn in enumerate(net.connectivity):
+                if any([val in conn[arg_name] for val in value]):
+                    true_idx_list.append(idx)
+            assert indices == true_idx_list
+        else:
+            df_col = {"src_gids": "src_gid", "target_gids": "target_gid"}[arg_name]
+            indices_df = pick_connection_from_dataframe(**kwargs)
+            gids_by_conn = net.connectivity_df.groupby("conn_idx")[df_col].apply(set)
+            true_idx_list_df = [
+                idx
+                for idx, gids in gids_by_conn.items()
+                if any(val in gids for val in value)
+            ]
+            assert indices_df == true_idx_list_df
 
     @pytest.mark.parametrize(
         "src_gids,target_gids,loc,receptor",
@@ -2685,20 +2960,29 @@ class TestPickConnection:
             ("L2_basket", "L2_basket", 0),
         ],
     )
-    def test_only_drives_specified(self, base_network, src_gids, target_gids, expected):
+    @pytest.mark.parametrize("use_dataframe", [False, True])
+    def test_only_drives_specified(
+        self, src_gids, target_gids, expected, use_dataframe
+    ):
         """Tests searching a Network with only drive connections added.
 
         Only searches for drive connectivity should have results.
         """
-        _, param = deepcopy(base_network)
-        net = Network(param, add_drives_from_params=True)
-        indices = pick_connection(net, src_gids=src_gids, target_gids=target_gids)
+        params = read_params(hnn_core_root / "param" / "default.json")
+        net = Network(params, add_drives_from_params=True, use_dataframe=use_dataframe)
+        if not use_dataframe:
+            indices = pick_connection(net, src_gids=src_gids, target_gids=target_gids)
+        else:
+            indices = pick_connection_from_dataframe(
+                net, src_gids=src_gids, target_gids=target_gids
+            )
         assert len(indices) == expected
 
 
-def test_rename_cell_types(base_network, fix_load_featureful_tmp_path):
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_rename_cell_types(use_dataframe, fix_load_featureful_tmp_path):
     """Tests renaming cell function"""
-    net1, params = deepcopy(base_network)
+    net1, params = _build_base_network(use_dataframe=use_dataframe)
 
     # Add MORE arbitrary drives to force spiking
     net1.add_evoked_drive(
@@ -2722,7 +3006,10 @@ def test_rename_cell_types(base_network, fix_load_featureful_tmp_path):
     # Make a new network, rename all the cell type names, then test it
     #
     net2 = net1.copy()
-    assert net2.connectivity
+    if not use_dataframe:
+        assert net2.connectivity
+    else:
+        assert not net2.connectivity_df.empty
     # adding a list of new_names
     cell_type_rename_mapping = {
         cell_name: f"{cell_name}_test" for cell_name in net1.cell_types
@@ -3061,25 +3348,39 @@ def test_filter_cell_types(fix_net_model, request):
     assert filtered_types == []
 
 
-def test_update_weights_metadata(fix_net_neymotin_2020):
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_update_weights_metadata(fix_net_neymotin_2020, use_dataframe):
     """Test update_weights with new cell_metadata logic."""
-    net, _ = fix_net_neymotin_2020()
+    net, _ = fix_net_neymotin_2020(use_dataframe=use_dataframe)
     e_cell_names = net.filter_cell_types(electro_type="excitatory")
     i_cell_names = net.filter_cell_types(electro_type="inhibitory")
 
     # Test updating excitatory to inhibitory connections
     net.set_global_synaptic_gains(e_i=2.0)
 
-    for conn in net.connectivity:
-        is_e_to_i = (
-            conn["src_type"] in e_cell_names and conn["target_type"] in i_cell_names
-        )
-        if is_e_to_i:
-            # Assert that the gain was updated only for E->I connections
-            assert conn["nc_dict"]["gain"] == 2.0
-        else:
-            # Assert that all other gains remain unchanged
-            assert conn["nc_dict"]["gain"] == 1.0
+    if not use_dataframe:
+        for conn in net.connectivity:
+            is_e_to_i = (
+                conn["src_type"] in e_cell_names and conn["target_type"] in i_cell_names
+            )
+            if is_e_to_i:
+                # Assert that the gain was updated only for E->I connections
+                assert conn["nc_dict"]["gain"] == 2.0
+            else:
+                # Assert that all other gains remain unchanged
+                assert conn["nc_dict"]["gain"] == 1.0
+    else:
+        grouped = net.connectivity_df.groupby("conn_idx")
+        src_types = grouped["src_type"].first()
+        target_types = grouped["target_type"].first()
+        gains = grouped["gain"].apply(set)
+        for conn_idx in src_types.index:
+            is_e_to_i = (
+                src_types[conn_idx] in e_cell_names
+                and target_types[conn_idx] in i_cell_names
+            )
+            expected_gain = 2.0 if is_e_to_i else 1.0
+            assert gains[conn_idx] == {expected_gain}
 
 
 def test_get_global_synaptic_gains(fix_net_neymotin_2020):
@@ -3097,12 +3398,19 @@ def test_get_global_synaptic_gains(fix_net_neymotin_2020):
 
 
 @pytest.mark.parametrize(
-    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
+    "fix_net_model,use_dataframe",
+    [
+        ("fix_net_neymotin_2020", False),
+        ("fix_net_neymotin_2020", True),
+        ("fix_net_duecker_ET", False),
+    ],
 )
-def test_add_connection_threshold_and_gain(fix_net_model, request):
+def test_add_connection_threshold_and_gain(fix_net_model, request, use_dataframe):
     """Test adding connections with custom threshold and gain parameters."""
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model()
+    net, net_customizations = net_model(
+        **({"use_dataframe": True} if use_dataframe else {})
+    )
     inh_name_suffix = net_customizations["inh_name_suffix"]
 
     # Add connection with custom threshold
@@ -3119,13 +3427,21 @@ def test_add_connection_threshold_and_gain(fix_net_model, request):
     )
 
     # Check that the threshold was set correctly
-    conn_idx = pick_connection(
-        net,
-        src_gids="L2_pyramidal",
-        target_gids=f"L2_{inh_name_suffix}",
-        receptor="ampa",
-    )[-1]
-    assert net.connectivity[conn_idx]["nc_dict"]["threshold"] == custom_threshold
+    if not use_dataframe:
+        conn_idx = pick_connection(
+            net,
+            src_gids="L2_pyramidal",
+            target_gids=f"L2_{inh_name_suffix}",
+            receptor="ampa",
+        )[-1]
+        assert net.connectivity[conn_idx]["nc_dict"]["threshold"] == custom_threshold
+
+    else:
+        conn_idx = pick_connection_from_dataframe(
+            net, src_gids="L2_pyramidal", target_gids="L2_basket", receptor="ampa"
+        )[-1]
+        drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+        assert (drive_conn["threshold"] == custom_threshold).all()
 
     # Add connection with custom gain
     custom_gain = 2.5
@@ -3139,15 +3455,22 @@ def test_add_connection_threshold_and_gain(fix_net_model, request):
         lamtha=3.0,
         gain=custom_gain,
     )
-
     # Check that the gain was set correctly
-    conn_idx = pick_connection(
-        net,
-        src_gids="L5_pyramidal",
-        target_gids=f"L5_{inh_name_suffix}",
-        receptor="ampa",
-    )[-1]
-    assert net.connectivity[conn_idx]["nc_dict"]["gain"] == custom_gain
+    if not use_dataframe:
+        conn_idx = pick_connection(
+            net,
+            src_gids="L5_pyramidal",
+            target_gids=f"L5_{inh_name_suffix}",
+            receptor="ampa",
+        )[-1]
+        assert net.connectivity[conn_idx]["nc_dict"]["gain"] == custom_gain
+
+    else:
+        conn_idx = pick_connection_from_dataframe(
+            net, src_gids="L5_pyramidal", target_gids="L5_basket", receptor="ampa"
+        )[-1]
+        drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+        assert (drive_conn["gain"] == custom_gain).all()
 
     # Add connection with both custom threshold and gain
     net.add_connection(
@@ -3163,14 +3486,23 @@ def test_add_connection_threshold_and_gain(fix_net_model, request):
     )
 
     # Check that both were set correctly
-    conn_idx = pick_connection(
-        net,
-        src_gids=f"L2_{inh_name_suffix}",
-        target_gids="L2_pyramidal",
-        receptor="gabaa",
-    )[-1]
-    assert net.connectivity[conn_idx]["nc_dict"]["threshold"] == custom_threshold
-    assert net.connectivity[conn_idx]["nc_dict"]["gain"] == custom_gain
+    if not use_dataframe:
+        conn_idx = pick_connection(
+            net,
+            src_gids=f"L2_{inh_name_suffix}",
+            target_gids="L2_pyramidal",
+            receptor="gabaa",
+        )[-1]
+        assert net.connectivity[conn_idx]["nc_dict"]["threshold"] == custom_threshold
+        assert net.connectivity[conn_idx]["nc_dict"]["gain"] == custom_gain
+
+    else:
+        conn_idx = pick_connection_from_dataframe(
+            net, src_gids="L2_basket", target_gids="L2_pyramidal", receptor="gabaa"
+        )[-1]
+        drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+        assert (drive_conn["threshold"] == custom_threshold).all()
+        assert (drive_conn["gain"] == custom_gain).all()
 
     # Test that default threshold is inherited from network when threshold=None
     net.add_connection(
@@ -3185,14 +3517,23 @@ def test_add_connection_threshold_and_gain(fix_net_model, request):
         gain=1.5,
     )
 
-    conn_idx = pick_connection(
-        net,
-        src_gids=f"L5_{inh_name_suffix}",
-        target_gids="L5_pyramidal",
-        receptor="gabaa",
-    )[-1]
-    assert net.connectivity[conn_idx]["nc_dict"]["threshold"] == net.threshold
-    assert net.connectivity[conn_idx]["nc_dict"]["gain"] == 1.5
+    if not use_dataframe:
+        conn_idx = pick_connection(
+            net,
+            src_gids=f"L5_{inh_name_suffix}",
+            target_gids="L5_pyramidal",
+            receptor="gabaa",
+        )[-1]
+        assert net.connectivity[conn_idx]["nc_dict"]["threshold"] == net.threshold
+        assert net.connectivity[conn_idx]["nc_dict"]["gain"] == 1.5
+
+    else:
+        conn_idx = pick_connection_from_dataframe(
+            net, src_gids="L5_basket", target_gids="L5_pyramidal", receptor="gabaa"
+        )[-1]
+        drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
+        assert (drive_conn["threshold"] == net.threshold).all()
+        assert (drive_conn["gain"] == 1.5).all()
 
 
 def test_get_cell_index_by_synapse_type():
@@ -3217,9 +3558,10 @@ def test_get_cell_index_by_synapse_type():
     assert len(set(e_gids).intersection(set(i_gids))) == 0
 
 
-def test_check_global_synaptic_gains_uniformity():
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_check_global_synaptic_gains_uniformity(use_dataframe):
     """Test _check_global_synaptic_gains_uniformity function."""
-    net = neymotin_2020_model()
+    net = neymotin_2020_model(use_dataframe=use_dataframe)
 
     # Set some global gains
     net.set_global_synaptic_gains(e_e=0.5)
@@ -3230,13 +3572,22 @@ def test_check_global_synaptic_gains_uniformity():
 
     # Make gains non-uniform by setting different gains for different connections
     # Get two e_e connections
-    l2p_l2p_conns = pick_connection(
-        net, src_gids="L2_pyramidal", target_gids="L2_pyramidal"
-    )
-
-    # Set different gains for these connections
-    net.connectivity[l2p_l2p_conns[0]]["nc_dict"]["gain"] = 1.0
-    net.connectivity[l2p_l2p_conns[1]]["nc_dict"]["gain"] = 2.0
+    if not use_dataframe:
+        l2p_l2p_conns = pick_connection(
+            net, src_gids="L2_pyramidal", target_gids="L2_pyramidal"
+        )
+        net.connectivity[l2p_l2p_conns[0]]["nc_dict"]["gain"] = 1.0
+        net.connectivity[l2p_l2p_conns[1]]["nc_dict"]["gain"] = 2.0
+    else:
+        l2p_l2p_conns = pick_connection_from_dataframe(
+            net, src_gids="L2_pyramidal", target_gids="L2_pyramidal"
+        )
+        net.connectivity_df.loc[
+            net.connectivity_df["conn_idx"] == l2p_l2p_conns[0], "gain"
+        ] = 1.0
+        net.connectivity_df.loc[
+            net.connectivity_df["conn_idx"] == l2p_l2p_conns[1], "gain"
+        ] = 2.0
 
     # Capture stdout to check for warning message
     with io.StringIO() as buf, redirect_stdout(buf):

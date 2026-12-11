@@ -786,17 +786,44 @@ def remove_nulled_drives(net):
     net : Network object
 
     """
-    from .network import pick_connection
+    from .network import pick_connection, pick_connection_from_dataframe
 
     net = deepcopy(net)
     drives_copy = net.external_drives.copy()
 
+    # Avoid rebuilding connectivity when no drives need removal.
+    for drive in drives_copy.values():
+        t_start = drive["dynamics"].get("tstart")
+        t_stop = drive["dynamics"].get("tstop")
+
+        invalid_time = (
+            t_start is not None
+            and t_stop is not None
+            and (t_start > t_stop or t_start < 0 or t_stop < 0)
+        )
+
+        if invalid_time or not _any_positive_weights(drive):
+            break
+    else:
+        return net
+
+    extras = dict()
+
     extras = dict()
     for drive_name, drive in net.external_drives.items():
-        conn_indices = pick_connection(net, src_gids=drive_name)
-
-        space_constant = net.connectivity[conn_indices[0]]["nc_dict"]["lamtha"]
-        probability = net.connectivity[conn_indices[0]]["probability"]
+        # local fix as net.connectivity is never populated when use_dataframe=True , so  so read the conn_indices values from
+        # connectivity_df i
+        if isinstance(net.use_dataframe, bool) and not net.use_dataframe:
+            conn_indices = pick_connection(net, src_gids=drive_name)
+            space_constant = net.connectivity[conn_indices[0]]["nc_dict"]["lamtha"]
+            probability = net.connectivity[conn_indices[0]]["probability"]
+        else:
+            conn_indices_df = pick_connection_from_dataframe(net, src_gids=drive_name)
+            conn_row = net.connectivity_df[
+                net.connectivity_df["conn_idx"] == conn_indices_df[0]
+            ].iloc[0]
+            space_constant = conn_row["lamtha"]
+            probability = conn_row["probability"]
 
         extras[drive_name] = {
             "space_constant": space_constant,

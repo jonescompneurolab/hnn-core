@@ -13,6 +13,7 @@ import pytest
 from hnn_core import read_spikes
 from hnn_core import Dipole, CellResponse
 from hnn_core.dipole import simulate_dipole
+from hnn_core.network import pick_connection_from_dataframe
 from hnn_core.viz import (
     plot_cells,
     plot_dipole,
@@ -941,10 +942,15 @@ def _fake_click(fig, ax, point, button=1):
 @pytest.mark.parametrize(
     "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
 )
-def test_network_visualization(fix_net_model, request):
+@pytest.mark.parametrize("use_dataframe", [False, True])
+def test_network_visualization(fix_net_model, request, use_dataframe):
     """Test network visualisations."""
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model(reduced=True)
+    if use_dataframe and fix_net_model == "fix_net_duecker_ET":
+        pytest.skip("DataFrame connectivity is only available for the Neymotin model")
+    net, net_customizations = net_model(
+        reduced=True, **({"use_dataframe": True} if use_dataframe else {})
+    )
     inh_name_suffix = net_customizations["inh_name_suffix"]
     plot_cells(net)
     ax = net.cell_types["L2_pyramidal"]["cell_object"].plot_morphology()
@@ -1022,8 +1028,14 @@ def test_network_visualization(fix_net_model, request):
     plt.close("all")
 
     # test interactive clicking updates the position of src_cell in plot
-    del net.connectivity[-1]
-    conn_idx = len(net.connectivity) - 1
+    if use_dataframe:
+        last_idx = net.connectivity_df["conn_idx"].max()
+        net.connectivity_df = net.connectivity_df[
+            net.connectivity_df["conn_idx"] != last_idx
+        ]
+    else:
+        del net.connectivity[-1]
+        conn_idx = len(net.connectivity) - 1
     net.add_connection(
         net.gid_ranges["L2_pyramidal"][::2],
         f"L5_{inh_name_suffix}",
@@ -1034,6 +1046,10 @@ def test_network_visualization(fix_net_model, request):
         lamtha=3.0,
         probability=0.8,
     )
+    if use_dataframe:
+        conn_idx = pick_connection_from_dataframe(
+            net, src_gids="L2_pyramidal", target_gids="L5_basket"
+        )[-1]
     fig = plot_cell_connectivity(net, conn_idx, show=False)
     ax_src, ax_target, _ = fig.axes
 
