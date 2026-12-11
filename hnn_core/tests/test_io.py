@@ -362,7 +362,7 @@ def test_read_configuration_json(fix_net_neymotin_2020, fix_load_featureful_tmp_
     connection_src_types_df = list(net_no_drives.connectivity_df["src_type"])
     assert not any(
         [
-            src_type in net.external_drives.keys()
+            src_type in net_load.external_drives.keys()
             for src_type in connection_src_types_df
         ]
     )
