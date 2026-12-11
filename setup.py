@@ -86,14 +86,14 @@ class build_py_mod(build_py):
 if __name__ == "__main__":
     extras = {
         "opt": [
-            "cma <= 4.5.0",
-            "scikit-learn <= 1.9.1",
+            "cma",
+            "scikit-learn",
         ],
         "parallel": [
-            "joblib <= 1.6.0",
-            "psutil <= 7.2.2",
-            "mpi4py <= 4.1.2; platform_system != 'Windows'",
-            "openmpi > 5.0.0, <= 5.0.11 ; platform_system != 'Windows'",
+            "joblib ",
+            "psutil ",
+            "mpi4py ; platform_system != 'Windows'",
+            "openmpi > 5.0.0 ; platform_system != 'Windows'",
         ],
         "test": [
             "codespell",
@@ -112,13 +112,13 @@ if __name__ == "__main__":
         ],
     }
     extras["gui"] = extras["opt"] + [
-        "ipywidgets >= 8.0.0, <= 8.1.9",
-        "ipykernel <= 7.4.0",
-        "ipympl <= 0.10.0",
-        "voila <= 0.5.13",
+        "ipywidgets >= 8.0.0",
+        "ipykernel",
+        "ipympl",
+        "voila",
     ]
     extras["all"] = extras["opt"] + extras["parallel"] + extras["gui"]
-    extras['dask'] = (extras['parallel'] + ['dask[distributed] <= 2026.8.0'])
+    extras['dask'] = (extras['parallel'] + ['dask[distributed]'])
     extras["dev"] = (
         extras["dask"]
         + extras["docs"]
@@ -158,12 +158,12 @@ if __name__ == "__main__":
         ],
         platforms="any",
         install_requires=[
-            "h5io <= 0.2.5",
-            "matplotlib >= 3.5.3, <=3.11.2",
-            "notebook <= 7.6.4",
-            "numpy >=1.14, <= 2.4.6",
-            "scipy <= 1.17.1",
-            'NEURON >=7.7, <=9.0.2; platform_system != "Windows"',
+            "h5io",
+            "matplotlib >= 3.5.3",
+            "notebook",
+            "numpy >=1.14",
+            "scipy",
+            'NEURON >=7.7; platform_system != "Windows"',
         ],
         extras_require=extras,
         python_requires=">=3.9, <3.15",
