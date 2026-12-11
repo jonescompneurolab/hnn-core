@@ -45,7 +45,7 @@ List every assumption or constraint the PR changes, or write "None found".
 
 - **API usage:** new or changed defaults; changes to an argument's meaning or units; a
   new required call order; stricter or looser input validation; new return types; or
-  different simulation output (dipoles, spikes, LFP) for the same input and seed.
+  different simulation output (dipoles, spikes, LFP, ionic currents, membrane potential, calcium concentration) for the same input and seed.
 - **Architecture:** `Network` must stay free of NEURON objects and picklable;
   `NetworkBuilder` is the only code that creates NEURON objects; `gid_ranges` must stay
   contiguous; the parallel backends and the MPI parent/child protocol; whether network
