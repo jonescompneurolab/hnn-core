@@ -292,17 +292,15 @@ def _cell_L2Pyr(override_params, pos=(0.0, 0.0, 0), gid=0):
     }
     p_mech = _get_mechanisms(p_all, "L2Pyr", ["soma"] + section_names, mechanisms)
 
-    # This variable allows for specifying where synapses are allowed to be placed
-    syn_sections = ["apical_tuft", "apical_oblique", "basal_2", "basal_3"]
-
     for sec_name, section in sections.items():
         section._end_pts = end_pts[sec_name]
-        section.mechs = p_mech[sec_name]
-        section.syns = []
 
-    for section_name in syn_sections:
-        sections[section_name].syns = ["ampa", "nmda", "gabaa", "gabab"]
-    sections["soma"].syns = ["gabaa", "gabab"]
+        if sec_name == "soma":
+            section.syns = ["gabaa", "gabab"]
+        else:
+            section.syns = ["ampa", "nmda", "gabaa", "gabab"]
+
+        section.mechs = p_mech[sec_name]
 
     # Node description - (section_name, end_point)
     cell_tree = {
@@ -325,6 +323,7 @@ def _cell_L2Pyr(override_params, pos=(0.0, 0.0, 0), gid=0):
         "proximal": ["apical_oblique", "basal_2", "basal_3"],
         "distal": ["apical_tuft"],
     }
+
     synapses = _get_syn_props(p_all, "L2Pyr")
     return Cell(
         "L2Pyr",
@@ -451,21 +450,21 @@ def _cell_L5Pyr(override_params, pos=(0.0, 0.0, 0), gid=0):
     }
     p_mech = _get_mechanisms(p_all, "L5Pyr", ["soma"] + section_names, mechanisms)
 
-    syn_sections = ["apical_tuft", "apical_oblique", "basal_2", "basal_3"]
-
     for sec_name, section in sections.items():
         section._end_pts = end_pts[sec_name]
+
+        if sec_name == "soma":
+            section.syns = ["gabaa", "gabab"]
+        else:
+            section.syns = ["ampa", "nmda", "gabaa", "gabab"]
+
         section.mechs = p_mech[sec_name]
-        section.syns = []
 
         if sec_name != "soma":
             sections[sec_name].mechs["ar"]["gbar_ar"] = partial(
                 _exp_g_at_dist, gbar_at_zero=1e-6, exp_term=3e-3, offset=0.0
             )
 
-    for section_name in syn_sections:
-        sections[section_name].syns = ["ampa", "nmda", "gabaa", "gabab"]
-    sections["soma"].syns = ["gabaa", "gabab"]
     cell_tree = {
         ("apical_trunk", 0): [("apical_trunk", 1)],
         ("apical_1", 0): [("apical_1", 1)],
@@ -764,6 +763,7 @@ def basket(cell_name, pos=(0, 0, 0), gid=None):
     synapses = _get_basket_syn_props()
     sections["soma"].syns = list(synapses.keys())
     sections["soma"].mechs = {"hh2": dict()}
+
     cell_tree = None
     return Cell(
         cell_name,
