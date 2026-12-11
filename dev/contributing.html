@@ -26,18 +26,18 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/custom.css?v=c43d5962" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="_static/documentation_options.js?v=1c471e8e"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
@@ -46,7 +46,7 @@
     <script src="_static/copybutton.js?v=fd10adb8"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'contributing';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://jonescompneurolab.github.io/hnn-core/dev/_static/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'dev';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -1342,6 +1342,52 @@ pass.</p></li>
 <h2>Publishing new releases<a class="headerlink" href="#publishing-new-releases" title="Link to this heading">#</a></h2>
 <p>For an updated version of how we make releases, <a class="reference internal" href="how_to_create_releases.html"><span class="doc">see our guide here</span></a>.</p>
 </section>
+<section id="ai-assisted-development">
+<h2>AI-assisted development<a class="headerlink" href="#ai-assisted-development" title="Link to this heading">#</a></h2>
+<p>AI-assisted contributions are allowed under the “AI and LLM Policy” in our <a class="reference external" href="https://github.com/jonescompneurolab/hnn-core/blob/master/CODE_OF_CONDUCT.md">Code of
+Conduct</a>:
+you must understand every line of code and text you submit.</p>
+<section id="shared-ai-configuration">
+<h3>Shared AI configuration<a class="headerlink" href="#shared-ai-configuration" title="Link to this heading">#</a></h3>
+<p>The repository includes agent instructions that apply to every developer:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>: the project overview, commands, architecture and conventions. GitHub
+Copilot, Codex, Cursor and many other agents read this file automatically.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>: a short stub that imports <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code>, since Claude Code reads
+<code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.github/instructions/code-review.instructions.md</span></code>: the checklist that AI agents follow
+when reviewing pull requests. GitHub Copilot code review reads it automatically, and
+<code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> points other agents to it.</p></li>
+</ul>
+<p>Only change these files for guidance that applies to everyone, through a pull request
+like any other change. If you change something they describe, such as a <code class="docutils literal notranslate"><span class="pre">make</span></code> target or
+a convention, update <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> in the same pull request.</p>
+</section>
+<section id="adding-your-own-local-only-ai-configuration">
+<h3>Adding your own local-only AI configuration<a class="headerlink" href="#adding-your-own-local-only-ai-configuration" title="Link to this heading">#</a></h3>
+<p>Most AI tools combine the project’s shared instructions with personal instructions kept
+somewhere else. You can therefore add your own preferences without touching the shared
+files. If you are using Claude, then you can provide a <code class="docutils literal notranslate"><span class="pre">CLAUDE.local.md</span></code> file in the
+repository root for your own usage; this file is automatically git-ignored. For other AI
+tools (e.g. Google Gemini, OpenAI Codex, etc.), how you specify local instructions will
+differ, and you will need to consult the tool’s documentation. Feel free to open a PR to
+add support for the repository-wide settings for your preferred AI if the current
+settings do not work.</p>
+<p>Some other guidelines:</p>
+<ul class="simple">
+<li><p>To ignore any other personal file that is not in <code class="docutils literal notranslate"><span class="pre">.gitignore</span></code>, add it to
+<code class="docutils literal notranslate"><span class="pre">.git/info/exclude</span></code> in your clone. This file works like <code class="docutils literal notranslate"><span class="pre">.gitignore</span></code> but is never
+committed, so you do not need to change the shared <code class="docutils literal notranslate"><span class="pre">.gitignore</span></code>.</p></li>
+<li><p>Do not put personal preferences in <code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> or <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code>. Do not use
+<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">update-index</span> <span class="pre">--skip-worktree</span></code> to keep local edits to them either: it hides
+upstream changes and causes confusing conflicts.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">AGENTS.md</span></code> and <code class="docutils literal notranslate"><span class="pre">CLAUDE.md</span></code> used to be ignored by <code class="docutils literal notranslate"><span class="pre">.gitignore</span></code>. If you kept your own
+copies of them, <code class="docutils literal notranslate"><span class="pre">git</span></code> will refuse to pull or rebase because the files are now tracked.
+Move your content into one of the personal locations above (for example
+<code class="docutils literal notranslate"><span class="pre">CLAUDE.local.md</span></code>), delete your old copies, and then pull.</p></li>
+</ul>
+</section>
+</section>
 <section id="tips-tricks">
 <h2>Tips &amp; Tricks<a class="headerlink" href="#tips-tricks" title="Link to this heading">#</a></h2>
 <ul class="simple">
@@ -1423,6 +1469,11 @@ the tests are first failing.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#making-changes-to-the-default-network-neymotin-2020">Making changes to the default network (Neymotin 2020)</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#making-changes-to-the-new-duecker-network">Making changes to the new Duecker network</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#publishing-new-releases">Publishing new releases</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ai-assisted-development">AI-assisted development</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#shared-ai-configuration">Shared AI configuration</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-your-own-local-only-ai-configuration">Adding your own local-only AI configuration</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tips-tricks">Tips &amp; Tricks</a></li>
 </ul>
   </nav></div>
@@ -1449,8 +1500,8 @@ the tests are first failing.</p></li>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1483,7 +1534,7 @@ the tests are first failing.</p></li>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
