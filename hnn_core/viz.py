@@ -915,6 +915,8 @@ def plot_spikes_raster(
     _validate_type(trial_idx, list, "trial_idx", "int, list of int")
 
     # validate cell types
+    # AES: Note that DESPITE the name, cell_types can include drives, which are not cell
+    # types. This will be refactored in the future.
     if cell_types:
         _validate_type(cell_types, list, "cell_types", "list of str")
         # allowed are spikes that fired (including drives) and generally cells in network
@@ -933,9 +935,14 @@ def plot_spikes_raster(
     # validate gid_ranges argument
     _validate_type(gid_ranges, (dict, None), "gid_ranges", "dict")
 
-    # Metadata is None when the CellResponse was made by `read_spikes` or loaded from
-    # an old pickled file
-    cell_type_metadata = getattr(cell_response, "_cell_type_metadata", None) or {}
+    cell_type_metadata = getattr(cell_response, "_cell_type_metadata", None)
+    # The metadata attribute is missing on CellResponses loaded from old pickled files,
+    # and is None on those made by `read_spikes` or loaded without metadata. In both of
+    # these cases, we want to cast it to be an empty dict so the color lookup below can
+    # always call `.get()`.
+    if cell_type_metadata is None:
+        cell_type_metadata = {}
+
     # validate colors argument
     _validate_type(colors, (list, dict, None), "color", "list of str, or dict")
     if isinstance(colors, list) and len(colors) != len(cell_types):
