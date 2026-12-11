@@ -139,9 +139,6 @@ def _compare_lists(s, t):
     return not t
 
 
-import numpy as np
-import pandas as pd
-
 columns = [
     "src_gid",
     "target_gid",
@@ -177,7 +174,7 @@ def validate_Connectivity_df(net, df, raise_on_error=True):
     if len(df) == 0:
         errors.append("conn_dataframe is empty.")
         if raise_on_error and errors:
-            raise ValueError(f"Connectivity Dataframe is empty")
+            raise ValueError("Connectivity Dataframe is empty")
             # we will have to terminate in between as can't do any operation on empty
             return errors
 

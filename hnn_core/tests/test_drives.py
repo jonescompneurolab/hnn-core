@@ -14,7 +14,6 @@ from hnn_core.drives import (
     _create_bursty_input,
 )
 from hnn_core.network import pick_connection, pick_connection_from_dataframe
-from hnn_core.network_models import neymotin_2020_model
 from hnn_core import simulate_dipole
 
 
@@ -235,7 +234,7 @@ def test_add_drives(fix_default_params, use_dataframe):
 
     assert net.external_drives["bursty"]["n_drive_cells"] == n_drive_cells
     assert net.external_drives["bursty"]["cell_specific"] == cell_specific
-    if use_dataframe == False:
+    if not use_dataframe:
         conn_idxs = pick_connection(net, src_gids="bursty")
         for conn_idx in conn_idxs:
             drive_conn = net.connectivity[conn_idx]
@@ -268,7 +267,7 @@ def test_add_drives(fix_default_params, use_dataframe):
     n_dist_targets = 235  # 270 with legacy mode
     assert net.external_drives["evoked_dist"]["n_drive_cells"] == n_dist_targets
     assert net.external_drives["evoked_dist"]["cell_specific"] == cell_specific
-    if use_dataframe == False:
+    if not use_dataframe:
         conn_idxs = pick_connection(net, src_gids="evoked_dist")
         for conn_idx in conn_idxs:
             drive_conn = net.connectivity[conn_idx]
@@ -299,7 +298,7 @@ def test_add_drives(fix_default_params, use_dataframe):
     n_dist_targets = 235  # 270 with non-legacy mode
     assert net.external_drives["poisson"]["n_drive_cells"] == n_dist_targets
     assert net.external_drives["poisson"]["cell_specific"] == cell_specific
-    if use_dataframe == False:
+    if not use_dataframe:
         conn_idxs = pick_connection(net, src_gids="poisson")
         for conn_idx in conn_idxs:
             drive_conn = net.connectivity[conn_idx]
@@ -335,7 +334,7 @@ def test_add_drives(fix_default_params, use_dataframe):
         synaptic_delays=syn_delays_tuft,
         n_drive_cells=10,
     )
-    if use_dataframe == False:
+    if not use_dataframe:
         assert net.connectivity[-1]["loc"] == location
     else:
         conn_idx = pick_connection_from_dataframe(net, src_gids="bursty_tuft")[-1]
@@ -383,7 +382,7 @@ def test_add_drives(fix_default_params, use_dataframe):
         probability=probability,
     )
 
-    if use_dataframe == False:
+    if not use_dataframe:
         for cell_type in weights_ampa.keys():
             conn_idxs = pick_connection(
                 net, src_gids="bursty_prob", target_gids=cell_type
@@ -447,7 +446,7 @@ def test_add_drives(fix_default_params, use_dataframe):
         probability=probability,
     )
 
-    if use_dataframe == False:
+    if not use_dataframe:
         for cell_type in weights_ampa.keys():
             conn_idxs = pick_connection(
                 net, src_gids="evoked_prob", target_gids=cell_type

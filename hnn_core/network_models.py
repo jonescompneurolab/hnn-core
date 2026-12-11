@@ -316,7 +316,7 @@ def neymotin_2020_model(
     )
     if isinstance(use_dataframe, str):
         use_dataframe = pd.read_pickle(use_dataframe)
-        check = validate_Connectivity_df(use_dataframe)
+        validate_Connectivity_df(use_dataframe)
     delay = net.delay
 
     # Ensure model_variant and params' cell types match current model

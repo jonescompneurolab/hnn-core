@@ -14,7 +14,6 @@ from hnn_core import read_spikes
 from hnn_core import Dipole, CellResponse
 from hnn_core.dipole import simulate_dipole
 from hnn_core.network import pick_connection_from_dataframe
-from hnn_core.network_models import default_cell_metadata
 from hnn_core.viz import (
     plot_cells,
     plot_dipole,

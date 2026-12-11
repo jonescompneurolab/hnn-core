@@ -281,7 +281,7 @@ def test_custom_network_coords(mesh_shape, fix_default_params, use_dataframe):
         assert drive_name in custom_net.external_drives
 
     # Pick_connection check in custom_net
-    if use_dataframe == False:
+    if not use_dataframe:
         conn_indices = pick_connection(net=custom_net, src_gids="test_drive")
     else:
         conn_indices = pick_connection_from_dataframe(
@@ -510,7 +510,7 @@ def test_network_models(
         assert drive_name in net_default.external_drives.keys()
     # 14 drive connections are added as follows: evdist1: 3 ampa + 3 nmda,
     # evprox1: 4 ampa, evprox2: 4 ampa
-    if use_dataframe == False:
+    if not use_dataframe:
         assert len(net_default.connectivity) == n_conn + 14
     else:
         assert net_default.connectivity_df["conn_idx"].nunique() == n_conn_df + 14
@@ -1228,7 +1228,7 @@ def test_network_drives(fix_default_params, fix_net_model, request, use_datafram
     # source gids by target type
     drive_src_list = list()
     for target_type in net.cell_types:
-        if use_dataframe == False:
+        if not use_dataframe:
             conn_idxs = pick_connection(
                 net, src_gids="evprox1", target_gids=target_type
             )
@@ -1250,7 +1250,7 @@ def test_network_drives(fix_default_params, fix_net_model, request, use_datafram
     # Check drive dict structure for each external drive
     for drive_idx, drive in enumerate(net.external_drives.values()):
         # Check that connectivity sources correspond to gid_ranges
-        if use_dataframe == False:
+        if not use_dataframe:
             conn_idxs = pick_connection(net, src_gids=drive["name"])
             this_src_gids = set(
                 [
@@ -1320,7 +1320,7 @@ def test_network_drives(fix_default_params, fix_net_model, request, use_datafram
     # check select excitatory (AMPA+NMDA) synaptic weights and delays
     for drive_name in drive_weights:
         for target_type in drive_weights[drive_name]:
-            if use_dataframe == False:
+            if not use_dataframe:
                 conn_idxs = pick_connection(
                     net, src_gids=drive_name, target_gids=target_type
                 )
@@ -1480,7 +1480,7 @@ def test_network_drives_legacy(fix_default_params, use_dataframe):
     # Check drive dict structure for each external drive
     for drive in net.external_drives.values():
         # Check that connectivity sources correspond to gid_ranges
-        if use_dataframe == False:
+        if not use_dataframe:
             conn_idxs = pick_connection(net, src_gids=drive["name"])
             this_src_gids = set(
                 [
@@ -1559,7 +1559,7 @@ def test_network_drives_legacy(fix_default_params, use_dataframe):
     }
     for drive_name in target_weights:
         for target_type in target_weights[drive_name]:
-            if use_dataframe == False:
+            if not use_dataframe:
                 conn_idxs = pick_connection(
                     net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
                 )
@@ -1592,7 +1592,7 @@ def test_network_drives_legacy(fix_default_params, use_dataframe):
     }
     for drive_name in target_delays:
         for target_type in target_delays[drive_name]:
-            if use_dataframe == False:
+            if not use_dataframe:
                 conn_idxs = pick_connection(
                     net, src_gids=drive_name, target_gids=target_type, receptor="ampa"
                 )
@@ -1778,7 +1778,7 @@ def test_network_connectivity(use_dataframe):
     kwargs["probability"] = 0.5
     net.add_connection(**kwargs)
 
-    if use_dataframe == False:
+    if not use_dataframe:
         n_connections = np.sum(
             [len(t_gids) for t_gids in net.connectivity[-2]["gid_pairs"].values()]
         )
@@ -1820,12 +1820,12 @@ def test_network_connectivity(use_dataframe):
     # Test removing connections from net.connectivity / net.connectivity_df
     # Needs to be updated if number of drives change in preceding tests
     net.clear_connectivity()
-    if use_dataframe == False:
+    if not use_dataframe:
         assert len(net.connectivity) == 4  # 2 drives x 2 target cell types
     else:
         assert net.connectivity_df["conn_idx"].nunique() == 4
     net.clear_drives()
-    if use_dataframe == False:
+    if not use_dataframe:
         assert len(net.connectivity) == 0
     else:
         assert len(net.connectivity_df) == 0
@@ -2600,7 +2600,7 @@ def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
 
     # Single argument check with copy
     net_updated = net.set_global_synaptic_gains(e_e=2.0, copy=True)
-    if use_dataframe == False:
+    if not use_dataframe:
         for conn in net_updated.connectivity:
             if conn["src_type"] in e_cell_names and conn["target_type"] in e_cell_names:
                 assert conn["nc_dict"]["gain"] == 2.0
@@ -2623,7 +2623,7 @@ def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
                 assert (conn["gain"] == 1.0).all()
 
     # Ensure that the original network gains did not change
-    if use_dataframe == False:
+    if not use_dataframe:
         for conn in net.connectivity:
             assert conn["nc_dict"]["gain"] == 1.0
     else:
@@ -2634,7 +2634,7 @@ def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
 
     # Single argument with inplace change
     net.set_global_synaptic_gains(i_e=0.5, copy=False)
-    if use_dataframe == False:
+    if not use_dataframe:
         for conn in net.connectivity:
             if conn["src_type"] in i_cell_names and conn["target_type"] in e_cell_names:
                 assert conn["nc_dict"]["gain"] == 0.5
@@ -2654,7 +2654,7 @@ def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
 
     # Two argument check
     net.set_global_synaptic_gains(i_e=0.5, i_i=0.25, copy=False)
-    if use_dataframe == False:
+    if not use_dataframe:
         for conn in net.connectivity:
             if conn["src_type"] in i_cell_names and conn["target_type"] in e_cell_names:
                 assert conn["nc_dict"]["gain"] == 0.5
@@ -2707,7 +2707,7 @@ def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
     ) == 1
 
     # Verify network can be simulated with very heterogeneous gains
-    if use_dataframe == False:
+    if not use_dataframe:
         net.connectivity[1]["nc_dict"]["gain"] = 0.37
     else:
         net.connectivity_df.loc[net.connectivity_df["conn_idx"] == 1, "gain"] = 0.37
@@ -2734,7 +2734,7 @@ class TestPickConnection:
         test_range = range(2)
         kwargs = {"net": net, f"{arg_name}": test_range}
 
-        if use_dataframe == False:
+        if not use_dataframe:
             indices = pick_connection(**kwargs)
             for conn_idx in indices:
                 assert set(test_range).issubset(net.connectivity[conn_idx][arg_name])
@@ -2760,7 +2760,7 @@ class TestPickConnection:
         net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
 
-        if use_dataframe == False:
+        if not use_dataframe:
             indices = pick_connection(**kwargs)
             for conn_idx in indices:
                 if arg_name in ("src_gids", "target_gids"):
@@ -2801,7 +2801,7 @@ class TestPickConnection:
         net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
 
-        if use_dataframe == False:
+        if not use_dataframe:
             indices = pick_connection(**kwargs)
             for conn_idx in range(len(net.connectivity)):
                 if conn_idx in indices:
@@ -2834,7 +2834,7 @@ class TestPickConnection:
             list(net.gid_ranges[value[0]]) + list(net.gid_ranges[value[1]])
         )
 
-        if use_dataframe == False:
+        if not use_dataframe:
             indices = pick_connection(**kwargs)
             pick_gid_list = []
             for idx in indices:
@@ -2863,7 +2863,7 @@ class TestPickConnection:
         net, _ = _build_base_network(use_dataframe=use_dataframe)
         kwargs = {"net": net, f"{arg_name}": value}
 
-        if use_dataframe == False:
+        if not use_dataframe:
             indices = pick_connection(**kwargs)
             true_idx_list = []
             for idx, conn in enumerate(net.connectivity):
@@ -2970,7 +2970,7 @@ class TestPickConnection:
         """
         params = read_params(hnn_core_root / "param" / "default.json")
         net = Network(params, add_drives_from_params=True, use_dataframe=use_dataframe)
-        if use_dataframe == False:
+        if not use_dataframe:
             indices = pick_connection(net, src_gids=src_gids, target_gids=target_gids)
         else:
             indices = pick_connection_from_dataframe(
@@ -3006,7 +3006,7 @@ def test_rename_cell_types(use_dataframe, fix_load_featureful_tmp_path):
     # Make a new network, rename all the cell type names, then test it
     #
     net2 = net1.copy()
-    if use_dataframe == False:
+    if not use_dataframe:
         assert net2.connectivity
     else:
         assert not net2.connectivity_df.empty
@@ -3358,7 +3358,7 @@ def test_update_weights_metadata(fix_net_neymotin_2020, use_dataframe):
     # Test updating excitatory to inhibitory connections
     net.set_global_synaptic_gains(e_i=2.0)
 
-    if use_dataframe == False:
+    if not use_dataframe:
         for conn in net.connectivity:
             is_e_to_i = (
                 conn["src_type"] in e_cell_names and conn["target_type"] in i_cell_names
@@ -3572,7 +3572,7 @@ def test_check_global_synaptic_gains_uniformity(use_dataframe):
 
     # Make gains non-uniform by setting different gains for different connections
     # Get two e_e connections
-    if use_dataframe == False:
+    if not use_dataframe:
         l2p_l2p_conns = pick_connection(
             net, src_gids="L2_pyramidal", target_gids="L2_pyramidal"
         )
