@@ -791,6 +791,28 @@ def remove_nulled_drives(net):
     net = deepcopy(net)
     drives_copy = net.external_drives.copy()
 
+    # Avoid rebuilding connectivity when no drives need removal.
+    for drive in drives_copy.values():
+        t_start = drive["dynamics"].get("tstart")
+        t_stop = drive["dynamics"].get("tstop")
+
+        invalid_time = (
+            t_start is not None
+            and t_stop is not None
+            and (
+                t_start > t_stop
+                or t_start < 0
+                or t_stop < 0
+            )
+        )
+
+        if invalid_time or not _any_positive_weights(drive):
+            break
+    else:
+        return net
+
+    extras = dict()
+
     extras = dict()
     for drive_name, drive in net.external_drives.items():
         # local fix as net.connectivity is never populated when use_dataframe=True , so  so read the conn_indices values from

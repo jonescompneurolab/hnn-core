@@ -2890,10 +2890,19 @@ class Network:
                             "probability": conn["probability"],
                         }
                     )
-        self.connectivity_df = pd.concat(
-            [self.connectivity_df, pd.DataFrame(rows)], ignore_index=True
-        )
-        self._counter+=1
+        if rows:
+            self.connectivity_df = pd.concat(
+                [self.connectivity_df, pd.DataFrame(rows)], ignore_index=True
+            )
+            self._counter += 1
+
+    def _renumber_connection_groups(self):
+        """Assign consecutive IDs to the remaining DataFrame groups."""
+        self._counter = 0
+        if not self.connectivity_df.empty:
+            group_ids, groups = pd.factorize(self.connectivity_df["conn_idx"])
+            self.connectivity_df["conn_idx"] = group_ids
+            self._counter = len(groups)
 
     def clear_connectivity(self):
         """Remove all connections defined in Network.connectivity"""
@@ -2910,6 +2919,7 @@ class Network:
         self.connectivity_df = self.connectivity_df[
             self.connectivity_df["src_type"].isin(self.external_drives.keys())
         ].reset_index(drop=True)
+        self._renumber_connection_groups()
 
     def clear_drives(self):
         """Remove all drives defined in Network.connectivity and Network.Connectivity"""
@@ -2924,6 +2934,7 @@ class Network:
         self.connectivity_df = self.connectivity_df[
             ~self.connectivity_df["src_type"].isin(self.external_drives.keys())
         ].reset_index(drop=True)
+        self._renumber_connection_groups()
 
         for cell_name in list(self.gid_ranges.keys()):
             if cell_name in self.external_drives:
@@ -3479,13 +3490,24 @@ def _check_global_synaptic_gains_uniformity(net):
     output_indicator = True
     # Retrieve the gain value for each connection type
     for conn_type, (src_idxs, target_idxs) in conn_types.items():
-        picks = pick_connection(net, src_gids=src_idxs, target_gids=target_idxs)
+        if net.use_dataframe is False:
+            picks = pick_connection(net, src_gids=src_idxs, target_gids=target_idxs)
+            gains = [net.connectivity[idx]["nc_dict"]["gain"] for idx in picks]
+        else:
+            rows = net.connectivity_df
+            gains = rows.loc[
+                rows["src_gid"].isin(src_idxs)
+                & rows["target_gid"].isin(target_idxs),
+                "gain",
+            ].to_numpy()
 
-        first_value = net.connectivity[picks[0]]["nc_dict"]["gain"]
-        for other_idx in range(1, len(picks)):
+        if len(gains) == 0:
+            continue
+        first_value = gains[0]
+        for gain in gains[1:]:
             if not bool(
                 np.isclose(
-                    net.connectivity[picks[other_idx]]["nc_dict"]["gain"],
+                    gain,
                     first_value,
                 )
             ):

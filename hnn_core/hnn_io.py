@@ -308,6 +308,8 @@ def _read_connectivity(net, conns_data):
     """Adds connections to a Network from json encoded connectivity"""
     # Overwrite drive connections
     net.connectivity = list()
+    net.connectivity_df = net.connectivity_df.iloc[:0].copy() # added so the connectivity dataframe can also be populated from json encoded connectivity
+    net._counter = 0# just a counter to track connection
 
     for conn_data in conns_data:
         src_gids = [int(s) for s in conn_data["gid_pairs"].keys()]

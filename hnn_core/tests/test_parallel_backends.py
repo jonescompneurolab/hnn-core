@@ -524,10 +524,11 @@ class TestParallelBackends:
 @requires_mpi4py
 @requires_psutil
 @pytest.mark.uses_mpi
-def test_mpi_failure(fix_net_neymotin_2020, fix_run_simulation):
+def test_mpi_failure(fix_net_neymotin_2020, fix_run_simulation, monkeypatch):
     """Test that an MPI failure is handled and messages are printed"""
     # this MPI parameter will cause a MPI job to fail
-    environ["OMPI_MCA_btl"] = "self"
+    # Restore the previous environment even if simulation or assertions fail.
+    monkeypatch.setenv("OMPI_MCA_btl", "self")
 
     net, _ = fix_net_neymotin_2020(add_erp_drives=True, reduced=True)
     with pytest.warns(UserWarning) as record:
@@ -542,8 +543,6 @@ def test_mpi_failure(fix_net_neymotin_2020, fix_run_simulation):
     expected_string = "Child process failed unexpectedly"
     assert len(record) == 1
     assert record[0].message.args[0] == expected_string
-
-    del environ["OMPI_MCA_btl"]
 
 
 @pytest.mark.uses_mpi

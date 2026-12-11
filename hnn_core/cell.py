@@ -13,7 +13,7 @@ from neuron import h, nrn
 from .viz import plot_cell_morphology
 from .externals.mne import _validate_type, _check_option
 
-# Units for e: mV
+# Units for e: m
 # Units for gbar: S/cm^2
 
 
@@ -429,6 +429,8 @@ class Cell:
             [
                 "build",
                 "copy",
+                "create_synapses_original",
+                "create_synapses_using_connectivity_dataframe",
                 "define_shape",
                 "distance_section",
                 "gid",
@@ -617,27 +619,23 @@ class Cell:
 
 
     def create_synapses_using_connectivity_dataframe(self, target_df):
-        """
-            Create synapses for a target cell using connectivity information.
+        """Create synapses for the unique connectivity groups of this target cell.
 
-        Unique combinations of the target GID, section, and seg_x are identified
-        to ensure that connections targeting the same location are grouped
-        together and do not create duplicate synapses.
-
-        Connections are grouped based on their target cell and target location.
+        Each group has a source type, target type, section, segment position,
+        and receptor.
         """
-        for _, row in target_df.iterrows():
-            source = row["src_type"]
+        from . import simple
+
+        for _, row in target_df.dropna(subset=["actual_section"]).iterrows():
+            src_type = row["src_type"]
+            target_type = row["target_type"]
             sec_name = row["actual_section"]
             receptor = row["receptor"]
             segX = row["segX"]
             seg = self._nrn_sections[sec_name](segX)
             syn = self.syn_create(seg, **self.synapses[receptor])
-            # we can read from NEURON and add the actual segment location like
-            # we have done above in create_synapses_using_synapse_trees.
-            # we were currently having 0.5 everywhere so didn't do it.
-            # as it will always be 0.5 then
-            syn_key = f"{source}_{sec_name}_{receptor}_{segX}"
+            syn_key = f"{src_type}_{target_type}_{sec_name}_{receptor}_{segX}"
+            simple.count += 1
             self._nrn_synapses[syn_key] = syn
 
     def _create_sections(self, sections, cell_tree):
@@ -847,7 +845,7 @@ class Cell:
                 list_syn = [
                     key
                     for key in self._nrn_synapses.keys()
-                    if key.startswith(f"{sec_name}_")
+                    if key.startswith(f"{sec_name}_") or f"{sec_name}_" in key
                 ]
                 self.isec[sec_name] = dict.fromkeys(list_syn)
 
