@@ -534,7 +534,7 @@
 <span class="sd">    ----------</span>
 <span class="sd">    lfp_data : array, shape (n_channels, n_times)</span>
 <span class="sd">        LFP data.</span>
-<span class="sd">    delta : int</span>
+<span class="sd">    delta : int | float, default=1</span>
 <span class="sd">        Spacing between channels (um), scales the CSD.</span>
 
 <span class="sd">    Returns</span>
@@ -739,24 +739,24 @@
 <span class="sd">    ----------</span>
 <span class="sd">    positions : tuple | list of tuple</span>
 <span class="sd">        The (x, y, z) coordinates (in um) of the extracellular electrodes.</span>
-<span class="sd">    conductivity : float</span>
+<span class="sd">    conductivity : float, default=0.3</span>
 <span class="sd">        Extracellular conductivity, in S/m, of the assumed infinite,</span>
 <span class="sd">        homogeneous volume conductor that the cell and electrode are in.</span>
-<span class="sd">    method : str</span>
+<span class="sd">    method : str, default='psa'</span>
 <span class="sd">        Approximation to use. ``'psa'`` (point source approximation) treats</span>
 <span class="sd">        each segment junction as a point extracellular current source.</span>
 <span class="sd">        ``'lsa'`` (line source approximation) treats each segment as a line</span>
 <span class="sd">        source of current, which extends from the previous to the next segment</span>
 <span class="sd">        center point: /---x---/, where x is the current segment flanked by /.</span>
-<span class="sd">    min_distance : float (default: 0.5; unit: um)</span>
+<span class="sd">    min_distance : float, default=0.5</span>
 <span class="sd">        To avoid numerical errors in calculating potentials, apply a minimum</span>
-<span class="sd">        distance limit between the electrode contacts and the active neuronal</span>
+<span class="sd">        distance limit (in um) between the electrode contacts and the active neuronal</span>
 <span class="sd">        membrane elements that act as sources of current. The default value of</span>
 <span class="sd">        0.5 um corresponds to 1 um diameter dendrites.</span>
-<span class="sd">    times : array-like, shape (n_times,) | None</span>
+<span class="sd">    times : array-like, shape (n_times,) | None, default=None</span>
 <span class="sd">        Optionally, provide precomputed voltage sampling times for electrodes</span>
 <span class="sd">        at `positions`.</span>
-<span class="sd">    voltages : array-like, shape (n_trials, n_electrodes, n_times) | None</span>
+<span class="sd">    voltages : array-like, shape (n_trials, n_electrodes, n_times) | None, default=None</span>
 <span class="sd">        Optionally, provide precomputed voltages for electrodes at</span>
 <span class="sd">        ``positions``.</span>
 
@@ -981,8 +981,8 @@
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        extracellular_copy : instance of ExtraCellularArray</span>
-<span class="sd">            The modified ExtraCellularArray instance.</span>
+<span class="sd">        extracellular_copy : instance of ExtracellularArray</span>
+<span class="sd">            The modified ExtracellularArray instance.</span>
 <span class="sd">        """</span>
         <span class="k">for</span> <span class="n">n_trial</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)):</span>
             <span class="k">for</span> <span class="n">n_contact</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n_contacts</span><span class="p">):</span>
@@ -1016,31 +1016,35 @@
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        trial_no : int | list of int | slice</span>
+<span class="sd">        trial_no : int | list of int | slice | None, default=None</span>
 <span class="sd">            Trial number(s) to plot</span>
-<span class="sd">        contact_no : int | list of int | slice</span>
+<span class="sd">        contact_no : int | list of int | slice | None, default=None</span>
 <span class="sd">            Electrode contact number(s) to plot</span>
-<span class="sd">        ax : instance of matplotlib figure | None</span>
+<span class="sd">        tmin : float | None, default=None</span>
+<span class="sd">            Start time of the plot (in ms). If None, plots from the start.</span>
+<span class="sd">        tmax : float | None, default=None</span>
+<span class="sd">            End time of the plot (in ms). If None, plots to the end.</span>
+<span class="sd">        ax : instance of matplotlib figure | None, default=None</span>
 <span class="sd">            The matplotlib axis</span>
-<span class="sd">        decim : int | list of int | None (default)</span>
+<span class="sd">        decim : int | list of int | None, default=None</span>
 <span class="sd">            Optional (integer) factor by which to decimate the raw dipole</span>
 <span class="sd">            traces. The SciPy function :func:`~scipy.signal.decimate` is used,</span>
 <span class="sd">            which recommends values &lt;13. To achieve higher decimation factors,</span>
 <span class="sd">            a list of ints can be provided. These are applied successively.</span>
-<span class="sd">        color : string | array of floats | matplotlib.colors.ListedColormap</span>
+<span class="sd">        color : string | array of floats | matplotlib.colors.ListedColormap, default='cividis'</span>
 <span class="sd">            The color to use for plotting (optional). The usual Matplotlib</span>
 <span class="sd">            standard color strings may be used (e.g., 'b' for blue). A color</span>
 <span class="sd">            can also be defined as an RGBA-quadruplet, or an array of</span>
 <span class="sd">            RGBA-values (one for each electrode contact trace to plot). An</span>
 <span class="sd">            instance of :class:`~matplotlib.colors.ListedColormap` may also be</span>
 <span class="sd">            provided.</span>
-<span class="sd">        voltage_offset : float | None (optional)</span>
+<span class="sd">        voltage_offset : float, default=50</span>
 <span class="sd">            Amount to offset traces by on the voltage-axis. Useful for plotting</span>
 <span class="sd">            laminar arrays.</span>
-<span class="sd">        voltage_scalebar : float | None (optional)</span>
+<span class="sd">        voltage_scalebar : float, default=200</span>
 <span class="sd">            Height, in units of uV, of a scale bar to plot in the top-left</span>
 <span class="sd">            corner of the plot.</span>
-<span class="sd">        show : bool</span>
+<span class="sd">        show : bool, default=True</span>
 <span class="sd">            If True, show the figure</span>
 
 <span class="sd">        Returns</span>
@@ -1098,23 +1102,23 @@
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
-<span class="sd">        vmin: float, optional</span>
+<span class="sd">        vmin : float | None, default=None</span>
 <span class="sd">            lower bound of the color axis.</span>
-<span class="sd">            Will be set automatically of None.</span>
-<span class="sd">        vmax: float, optional</span>
+<span class="sd">            Will be set automatically if None.</span>
+<span class="sd">        vmax : float | None, default=None</span>
 <span class="sd">            upper bound of the color axis.</span>
-<span class="sd">            Will be set automatically of None.</span>
-<span class="sd">        sink : str</span>
-<span class="sd">            If set to 'blue' or 'b', plots sinks in blue and sources in red,</span>
-<span class="sd">            if set to 'red' or 'r', sinks plotted in red and sources blue.</span>
-<span class="sd">        interpolation : str | None</span>
+<span class="sd">            Will be set automatically if None.</span>
+<span class="sd">        interpolation : str | None, default='spline'</span>
 <span class="sd">            If 'spline', will smoothen the CSD using spline method,</span>
 <span class="sd">            if None, no smoothing will be applied.</span>
-<span class="sd">        colorbar : bool</span>
+<span class="sd">        sink : str, default='b'</span>
+<span class="sd">            If set to 'blue' or 'b', plots sinks in blue and sources in red,</span>
+<span class="sd">            if set to 'red' or 'r', plots sinks in red and sources in blue.</span>
+<span class="sd">        colorbar : bool, default=True</span>
 <span class="sd">            If the colorbar is presented.</span>
-<span class="sd">        ax : instance of matplotlib figure | None</span>
+<span class="sd">        ax : instance of matplotlib figure | None, default=None</span>
 <span class="sd">            The matplotlib axis.</span>
-<span class="sd">        show : bool</span>
+<span class="sd">        show : bool, default=True</span>
 <span class="sd">            If True, show the plot.</span>
 
 <span class="sd">        Returns</span>
@@ -1151,7 +1155,8 @@
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
-<span class="sd">        dictionary form of an object of ExtracellularArray class.</span>
+<span class="sd">        rec_array_data : dict</span>
+<span class="sd">            Dictionary form of an object of ExtracellularArray class.</span>
 <span class="sd">        """</span>
         <span class="n">rec_array_data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
         <span class="n">rec_array_data</span><span class="p">[</span><span class="s2">"positions"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">positions</span>
