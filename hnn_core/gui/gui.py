@@ -4509,7 +4509,8 @@ def add_network_connectivity_tab(
 
     for gain_type in gui_global_gain_types:
         gain_widget = BoundedFloatText(
-            value=gui_global_gain_values[gain_type],
+            # a Network may have no connections of this type, so use the default
+            value=gui_global_gain_values.get(gain_type, 1.0),
             description=f"{global_gain_type_display_dict[gain_type]}",
             min=0,
             max=1e6,

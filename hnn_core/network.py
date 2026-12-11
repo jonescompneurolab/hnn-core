@@ -3133,6 +3133,9 @@ def _check_global_synaptic_gains_uniformity(net):
     # Retrieve the gain value for each connection type
     for conn_type, (src_idxs, target_idxs) in conn_types.items():
         picks = pick_connection(net, src_gids=src_idxs, target_gids=target_idxs)
+        # a Network may have no connections of this type, so nothing to check
+        if not picks:
+            continue
 
         first_value = net.connectivity[picks[0]]["nc_dict"]["gain"]
         for other_idx in range(1, len(picks)):
