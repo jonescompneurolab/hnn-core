@@ -62,25 +62,12 @@ voluntary.
 
 You can try HNN **in your browser for free, with no local installation required!** At
 the top of our [Installation Guide][], you can find links that describe how to run HNN
-online in the cloud, either using Google CoLab notebooks or using the [Neuroscience Gateway
-Portal](https://www.nsgportal.org/).
+online in the cloud, either using [Google CoLab 
+notebooks](https://jonescompneurolab.github.io/textbook/content/01_getting_started/installation.html#running-hnn-in-the-cloud-no-installation)
+or using the [Neuroscience Gateway Portal](https://www.nsgportal.org/).
 
-To install HNN locally, see our [Installation Guide][] located at the [HNN Textbook
-website][]. The easiest way to install `hnn-core` with the all its dependencies on Mac,
-Linux, or Windows (using "Windows Subsystem for Linux"), is to first install the
-[Anaconda Python Distribution](https://www.anaconda.com/download/success) and then run
-the following commands:
-
-```
-conda create -y -q -n hnn-core-env python=3.12
-conda activate hnn-core-env
-conda install hnn-core-all -c jonescompneurolab -c conda-forge
-```
-
-Our Anaconda packages currently only support Python 3.12. However, installing `hnn-core`
-through `pip` currently supports **Python 3.9 through 3.13**, inclusively. Please see
-our [Installation Guide][] for detailed instructions on the various ways you can install
-HNN.
+We recommend you install HNN locally, using the instructions found in our [Installation Guide][] located at the [HNN Textbook
+website][]. We currently support **Python 3.9 through 3.14**, inclusively. If you ever have any questions or problems related to installation, please contact us on [our Github Discussion board][]!
 
 # Usage
 
@@ -122,4 +109,4 @@ HNN-core development has been funded in part by the following United States of A
 [Contributing Guide]: https://jonescompneurolab.github.io/hnn-core/stable/contributing.html
 [HNN Textbook website]: https://jonescompneurolab.github.io/textbook/content/preface.html
 [Installation Guide]: https://jonescompneurolab.github.io/textbook/content/01_getting_started/installation.html
-
+[our Github Discussion board]: https://github.com/jonescompneurolab/hnn-core/discussions

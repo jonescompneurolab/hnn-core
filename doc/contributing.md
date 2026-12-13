@@ -906,6 +906,52 @@ Duecker model. This requires two steps:
 For an updated version of how we make releases, {doc}`see our guide here
 <how_to_create_releases>`.
 
+## AI-assisted development
+
+AI-assisted contributions are allowed under the "AI and LLM Policy" in our [Code of
+Conduct](https://github.com/jonescompneurolab/hnn-core/blob/master/CODE_OF_CONDUCT.md):
+you must understand every line of code and text you submit.
+
+### Shared AI configuration
+
+The repository includes agent instructions that apply to every developer:
+
+- `AGENTS.md`: the project overview, commands, architecture and conventions. GitHub
+  Copilot, Codex, Cursor and many other agents read this file automatically.
+- `CLAUDE.md`: a short stub that imports `AGENTS.md`, since Claude Code reads
+  `CLAUDE.md`.
+- `.github/instructions/code-review.instructions.md`: the checklist that AI agents follow
+  when reviewing pull requests. GitHub Copilot code review reads it automatically, and
+  `AGENTS.md` points other agents to it.
+
+Only change these files for guidance that applies to everyone, through a pull request
+like any other change. If you change something they describe, such as a `make` target or
+a convention, update `AGENTS.md` in the same pull request.
+
+### Adding your own local-only AI configuration
+
+Most AI tools combine the project's shared instructions with personal instructions kept
+somewhere else. You can therefore add your own preferences without touching the shared
+files. If you are using Claude, then you can provide a `CLAUDE.local.md` file in the
+repository root for your own usage; this file is automatically git-ignored. For other AI
+tools (e.g. Google Gemini, OpenAI Codex, etc.), how you specify local instructions will
+differ, and you will need to consult the tool's documentation. Feel free to open a PR to
+add support for the repository-wide settings for your preferred AI if the current
+settings do not work.
+
+Some other guidelines:
+
+- To ignore any other personal file that is not in `.gitignore`, add it to
+  `.git/info/exclude` in your clone. This file works like `.gitignore` but is never
+  committed, so you do not need to change the shared `.gitignore`.
+- Do not put personal preferences in `AGENTS.md` or `CLAUDE.md`. Do not use
+  `git update-index --skip-worktree` to keep local edits to them either: it hides
+  upstream changes and causes confusing conflicts.
+- `AGENTS.md` and `CLAUDE.md` used to be ignored by `.gitignore`. If you kept your own
+  copies of them, `git` will refuse to pull or rebase because the files are now tracked.
+  Move your content into one of the personal locations above (for example
+  `CLAUDE.local.md`), delete your old copies, and then pull.
+
 ## Tips & Tricks
 
 - You can run only specific tests (such a single test inside a single file) by invoking

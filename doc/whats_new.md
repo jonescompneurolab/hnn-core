@@ -10,7 +10,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 <!-- template below for new release notes: -->
 
-<!-- ## 0.4.2 Patch Notes -->
+<!-- ## 0.4.2.dev0 in-development Release Notes -->
 
 <!-- ### New Features -->
 
@@ -26,9 +26,36 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 <!-- ### Changelog -->
 
+## 1.1.0.dev0 in-development Release Notes
+
+### New Features
+
+### Deprecations
+
+### Upcoming Deprecations
+
+### Bug Fixes
+
+### Public API Changes
+
+### People who contributed to this release:
+
+- [Sahil Kumar][]
+- [Austin E. Soplata][]
+
+### Changelog
+
+- Fix parameter docstrings in `extracellular.py`,
+  by [Sahil Kumar][] in {gh}`1424`. This was their first PR, thanks Sahil!
+
+- Add shared AI-agent configuration (`AGENTS.md`, a `CLAUDE.md` stub, and a pull
+  request review checklist in `.github/instructions/code-review.instructions.md`), and
+  document how developers can add their own local-only AI configuration, by
+  [Austin E. Soplata][] in {gh}`1438`.
+
 ## 1.0.0 Release Notes
 
-Despite this version of `hnn-core` being marked as version `1.0.0`, this software 
+Despite this version of `hnn-core` being marked as version `1.0.0`, this software
 package has been stable for several years and is actively being used by many
 different scientists for ongoing research. We decided to release this as version `1.0.0`
 primarily to communicate that `hnn-core` is, and has been, ready for active use. It
@@ -1888,3 +1915,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
 [Ravi Bhatt]: https://github.com/ravibhatt2406
+[Sahil Kumar]: https://github.com/sahil07-rg
