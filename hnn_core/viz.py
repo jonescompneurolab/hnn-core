@@ -303,6 +303,118 @@ def _collect_drive_arrow_markers(net):
     return markers
 
 
+_DRIVE_ARROW_GID = "hnn_drive_arrow"
+_DRIVE_GUIDE_GID = "hnn_drive_guide"
+
+
+def _get_drive_arrows(ax):
+    """Return all drive-arrow annotations on an axis."""
+    return [
+        child
+        for child in ax.get_children()
+        if isinstance(child, matplotlib.text.Annotation)
+        and child.get_gid() == _DRIVE_ARROW_GID
+    ]
+
+
+def _get_drive_guides(ax):
+    """Return all drive-guide lines on an axis."""
+    return [line for line in ax.lines if line.get_gid() == _DRIVE_GUIDE_GID]
+
+
+def _clear_drive_overlays(ax):
+    """Remove existing drive arrows and guide lines from an axis."""
+    for ann in _get_drive_arrows(ax):
+        ann.remove()
+    for line in _get_drive_guides(ax):
+        line.remove()
+
+
+def _annotate_drive_arrow(ax, drive_time, y_tip, y_tail, color, lw, va="bottom"):
+    """Annotate and clip a single drive arrow to axes boundaries."""
+    arrowprops = dict(
+        arrowstyle="-|>",
+        lw=lw,
+        mutation_scale=6.0 * lw,
+        shrinkA=0,
+        shrinkB=0,
+        color=color,
+    )
+    ann = ax.annotate(
+        "",
+        xy=(drive_time, y_tip),
+        xytext=(drive_time, y_tail),
+        ha="center",
+        va=va,
+        color=color,
+        annotation_clip=True,
+        arrowprops=arrowprops,
+    )
+    ann.set_gid(_DRIVE_ARROW_GID)
+    ann.set_clip_box(ax.bbox)
+    if ann.arrow_patch is not None:
+        ann.arrow_patch.set_clip_box(ax.bbox)
+        ann.arrow_patch.set_clip_on(True)
+    return ann
+
+
+def _rescale_drive_arrows(ax, y_lims, base_ylim=None, arrow_height=1.75):
+    """Update drive arrows on an axis to match shared y limits."""
+    existing_arrows = _get_drive_arrows(ax)
+    if not existing_arrows:
+        return
+
+    ymin_plot, ymax_plot = y_lims
+    has_proximal = any(ann.xy[1] >= ann.xyann[1] for ann in existing_arrows)
+    has_distal = any(ann.xy[1] < ann.xyann[1] for ann in existing_arrows)
+
+    if base_ylim is not None:
+        ymin_base, ymax_base = base_ylim
+        base_span = ymax_base - ymin_base
+        if base_span == 0:
+            base_span = 1.0
+        arrow_length_y = 0.127 * base_span * arrow_height
+    else:
+        y_span = ymax_plot - ymin_plot
+        if y_span == 0:
+            y_span = 1.0
+        scale_denom = (
+            1.0
+            + (0.127 * arrow_height if has_proximal else 0.0)
+            + (0.127 * arrow_height if has_distal else 0.0)
+        )
+        arrow_length_y = (0.127 * arrow_height / scale_denom) * y_span
+        ymin_base = ymin_plot + arrow_length_y if has_proximal else ymin_plot
+        ymax_base = ymax_plot - arrow_length_y if has_distal else ymax_plot
+
+    arrow_props_list = [
+        (
+            ann.xy[0],
+            ann.xy[1] >= ann.xyann[1],
+            ann.get_color(),
+            ann.arrow_patch.get_linewidth() if ann.arrow_patch is not None else 3.0,
+        )
+        for ann in existing_arrows
+    ]
+    for ann in existing_arrows:
+        ann.remove()
+
+    for drive_time, is_proximal, color, lw in arrow_props_list:
+        if is_proximal:
+            arrow_tip_y = ymin_plot + arrow_length_y
+            arrow_tail_y = ymin_plot
+            va = "bottom"
+        else:
+            arrow_tip_y = ymax_plot - arrow_length_y
+            arrow_tail_y = ymax_plot
+            va = "top"
+        _annotate_drive_arrow(
+            ax, drive_time, arrow_tip_y, arrow_tail_y, color, lw, va=va
+        )
+
+    ax._hnn_base_ylim = (ymin_base, ymax_base)
+
+
 def _add_arrows_to_dipole(
     ax,
     net,
@@ -324,44 +436,95 @@ def _add_arrows_to_dipole(
         if tmax is None:
             tmax = x_right
 
+    existing_arrows = _get_drive_arrows(ax)
+    existing_guides = _get_drive_guides(ax)
+
+    has_valid_data = (
+        ax.has_data() and np.isfinite(ax.dataLim.ymin) and np.isfinite(ax.dataLim.ymax)
+    )
+
     markers = _collect_drive_arrow_markers(net)
     visible_markers = [marker for marker in markers if tmin <= marker["time"] <= tmax]
     if not visible_markers:
+        if existing_arrows or existing_guides:
+            _clear_drive_overlays(ax)
+            if hasattr(ax, "_hnn_base_ylim"):
+                ymin_base, ymax_base = ax._hnn_base_ylim
+                if has_valid_data:
+                    ymin_base = min(ymin_base, ax.dataLim.ymin)
+                    ymax_base = max(ymax_base, ax.dataLim.ymax)
+                ax.set_ylim(ymin_base, ymax_base)
+                delattr(ax, "_hnn_base_ylim")
         return ax
 
-    ymin_data, ymax_data = ax.get_ylim()
+    target_marker_keys = {(m["time"], m["location"]) for m in visible_markers}
+    target_guide_times = {m["time"] for m in visible_markers}
+    if existing_arrows or existing_guides:
+        existing_marker_keys = {
+            (
+                ann.xy[0],
+                "proximal" if ann.xy[1] >= ann.xyann[1] else "distal",
+            )
+            for ann in existing_arrows
+        }
+
+        data_limits_unchanged = True
+        if hasattr(ax, "_hnn_base_ylim") and has_valid_data:
+            ymin_base, ymax_base = ax._hnn_base_ylim
+            if ax.dataLim.ymin < ymin_base - 1e-9 or ax.dataLim.ymax > ymax_base + 1e-9:
+                data_limits_unchanged = False
+
+        guides_match = len(existing_guides) == len(target_guide_times) and all(
+            any(np.isclose(line.get_xdata()[0], t) for line in existing_guides)
+            for t in target_guide_times
+        )
+        arrows_match = (
+            existing_marker_keys == target_marker_keys
+            and len(existing_arrows) == len(target_marker_keys)
+            and bool(existing_arrows)
+            and all(
+                ann.arrow_patch is not None
+                and np.isclose(ann.arrow_patch.get_linewidth(), arrow_width)
+                for ann in existing_arrows
+            )
+        )
+
+        if data_limits_unchanged and guides_match and arrows_match:
+            return ax
+
+        _clear_drive_overlays(ax)
+
+    if hasattr(ax, "_hnn_base_ylim"):
+        ymin_data, ymax_data = ax._hnn_base_ylim
+        if has_valid_data:
+            ymin_data = min(ymin_data, ax.dataLim.ymin)
+            ymax_data = max(ymax_data, ax.dataLim.ymax)
+    else:
+        ymin_data, ymax_data = ax.get_ylim()
+    ax._hnn_base_ylim = (ymin_data, ymax_data)
+
     y_span = ymax_data - ymin_data
     if y_span == 0:
         y_span = 1.0
 
-    # Same shaft length for proximal and distal; 0.127 matches pre-refactor
-    # proximal arrow size at default arrow_height (0.12 + 0.015 - 0.008 headroom terms).
+    # Shaft length matches pre-refactor proximal arrow size at default arrow_height
     arrow_length_y = 0.127 * y_span * arrow_height
-    margin_y = arrow_length_y
 
     has_proximal = any(marker["location"] == "proximal" for marker in visible_markers)
     has_distal = any(marker["location"] == "distal" for marker in visible_markers)
-    ymin_plot = ymin_data - margin_y if has_proximal else ymin_data
-    ymax_plot = ymax_data + margin_y if has_distal else ymax_data
+    ymin_plot = ymin_data - arrow_length_y if has_proximal else ymin_data
+    ymax_plot = ymax_data + arrow_length_y if has_distal else ymax_data
     ax.set_ylim(ymin_plot, ymax_plot)
 
     for guide_time in sorted({marker["time"] for marker in visible_markers}):
-        ax.axvline(
+        line = ax.axvline(
             guide_time,
             color="0.75",
             linestyle="--",
             linewidth=0.8,
             zorder=0,
         )
-
-    arrow_head_scale = 6.0 * arrow_width
-    arrowprops_template = dict(
-        arrowstyle="-|>",
-        lw=arrow_width,
-        mutation_scale=arrow_head_scale,
-        shrinkA=0,
-        shrinkB=0,
-    )
+        line.set_gid(_DRIVE_GUIDE_GID)
 
     drawn_at_time_and_location = set()
 
@@ -374,34 +537,17 @@ def _add_arrows_to_dipole(
         drawn_at_time_and_location.add(marker_key)
 
         color = marker["color"]
-        arrowprops = {**arrowprops_template, "color": color}
-
         if location == "proximal":
             arrow_tip_y = ymin_data
             arrow_tail_y = ymin_data - arrow_length_y
-            ax.annotate(
-                "",
-                xy=(drive_time, arrow_tip_y),
-                xytext=(drive_time, arrow_tail_y),
-                ha="center",
-                va="bottom",
-                color=color,
-                annotation_clip=True,
-                arrowprops=arrowprops,
-            )
+            va = "bottom"
         else:
             arrow_tip_y = ymax_data
             arrow_tail_y = ymax_data + arrow_length_y
-            ax.annotate(
-                "",
-                xy=(drive_time, arrow_tip_y),
-                xytext=(drive_time, arrow_tail_y),
-                ha="center",
-                va="top",
-                color=color,
-                annotation_clip=True,
-                arrowprops=arrowprops,
-            )
+            va = "top"
+        _annotate_drive_arrow(
+            ax, drive_time, arrow_tip_y, arrow_tail_y, color, arrow_width, va=va
+        )
 
     return ax
 
