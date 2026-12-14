@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#this is taken as a simpel approach to just to rewrite the original json to new json
 
 from pathlib import Path
 from shutil import copy
@@ -10,17 +10,7 @@ assets_path = Path(hnn_core_root, "tests", "assets")
 
 
 def jones_2009_additional_features(use_dataframe=False):
-    """Instantiate default network with more features for testing purposes.
-
-    Note: Depending on differences between CPU architectures, OS, and other
-    system variables, this may produce a network for which there are small
-    floating-point differences in the value "end_pts" of instantiated cells. If
-    the differences are small in this case, then regenerating the network can
-    probably be done safely. In the event that there are small (decimal place)
-    differences in OTHER cell values, such as conductances, and you need to
-    regenerate the network, then please discuss with the HNN Development Team
-    before pushing your newly-regenerated test network.
-
+    """ Used for buildign with additional feautres -> dataframe 
     use_dataframe : bool
         Passed through to neymotin_2020_model, for tests that need to build
         this network with use_dataframe=True instead of the default. Does
@@ -133,12 +123,11 @@ if __name__ == "__main__":
     )
 
     print(f"""
-Note that this will OVERWRITE the current contents of
+THis will overwrite the contents at path
 
 '{new_test_network_path}'
 
-with a fresh generation of the smaller test network! Only use this if you know
-what you are doing. This will make a backup located at
+with a test network 
 
 '{backup_path}'
     """)
