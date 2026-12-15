@@ -23,7 +23,7 @@ from IPython.display import IFrame
 from ipywidgets import Tab, Text, link
 
 import hnn_core
-from hnn_core import Dipole, Network, neymotin_2020_model, simulate_dipole
+from hnn_core import Dipole, Network, simulate_dipole
 from hnn_core.gui import HNNGUI
 from hnn_core.gui._data_store import data_store
 from hnn_core.gui._viz_manager import (
@@ -360,11 +360,13 @@ def test_gui_smart_gains_upload_connectivity(setup_reduced_gui):
     plt.close("all")
 
 
-def test_gui_upload_connectivity_missing_connection_type(setup_reduced_gui, tmp_path):
+def test_gui_upload_connectivity_missing_connection_type(
+    setup_reduced_gui, fix_net_neymotin_2020, tmp_path
+):
     """Test uploading a Network that lacks a type of connection to the GUI."""
     gui = setup_reduced_gui
 
-    net = neymotin_2020_model(mesh_shape=(3, 3))
+    net, _ = fix_net_neymotin_2020(reduced=True)
     # remove all inhibitory-to-inhibitory connections
     i_i_conn_indices = pick_connection(
         net,
