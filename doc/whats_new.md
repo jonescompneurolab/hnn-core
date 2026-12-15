@@ -40,6 +40,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Shivansh Bhageria][]
 - [Sahil Kumar][]
 - [Austin E. Soplata][]
 
@@ -52,6 +53,9 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   request review checklist in `.github/instructions/code-review.instructions.md`), and
   document how developers can add their own local-only AI configuration, by
   [Austin E. Soplata][] in {gh}`1438`.
+
+- Fix reading a saved network pruning connections with `probability` below 1 a second
+  time, at random, by [Shivansh Bhageria][] in {gh}`1420`.
 
 ## 1.0.0 Release Notes
 
