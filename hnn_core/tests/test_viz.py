@@ -578,6 +578,78 @@ class TestCellResponsePlotters:
         ]
         assert colors == expected_colors
 
+    def test_spikes_raster_drives_and_cell_types(self):
+        """Raster plots the requested cell types, including drives (gh-1356)"""
+        net_types = ["L2_basket", "L2_pyramidal", "L5_basket", "L5_pyramidal"]
+        metadata_colors = dict(zip(net_types, ["b", "g", "m", "r"]))
+        drive_gids = [10, 11, 12]
+        cell_response = CellResponse(
+            cell_type_names=list(net_types),
+            cell_type_metadata={ct: {"color": c} for ct, c in metadata_colors.items()},
+            spike_times=[[10.0, 12.0, 14.0, 16.0, 50.0, 60.0, 70.0]],
+            spike_gids=[[0, 1, 2, 3, *drive_gids]],
+            spike_types=[net_types + ["evdist1"] * len(drive_gids)],
+        )
+
+        def _plotted(fig):
+            """Map each plotted spike type to its color and the gids that spiked"""
+            plotted = {}
+            for coll in fig.axes[0].collections:
+                spike_type = coll.get_label().removesuffix(" Spikes")
+                entry = plotted.setdefault(
+                    spike_type,
+                    {"color": np.atleast_2d(coll.get_color())[0], "gids": []},
+                )
+                if any(t >= 0 for t in coll.get_positions()):
+                    entry["gids"].append(coll.get_lineoffset())
+            return plotted
+
+        def _hex(color):
+            return matplotlib.colors.to_hex(color)
+
+        # By default, drive spikes are not plotted
+        plotted = _plotted(cell_response.plot_spikes_raster(show=False))
+        assert list(plotted) == net_types
+
+        # Drives requested in cell_types are plotted, colored by the default color
+        # cycle, while network cells keep their metadata colors
+        cell_types = net_types + ["evdist1"]
+        plotted = _plotted(
+            cell_response.plot_spikes_raster(show=False, cell_types=cell_types)
+        )
+        assert list(plotted) == cell_types
+        assert sorted(plotted["evdist1"]["gids"]) == drive_gids
+        color_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+        assert _hex(plotted["evdist1"]["color"]) == _hex(
+            color_cycle[cell_types.index("evdist1")]
+        )
+        for net_type in net_types:
+            assert _hex(plotted[net_type]["color"]) == _hex(metadata_colors[net_type])
+
+        # A drive's color can be set with a dict
+        plotted = _plotted(
+            cell_response.plot_spikes_raster(
+                show=False, cell_types=cell_types, colors={"evdist1": "k"}
+            )
+        )
+        assert _hex(plotted["evdist1"]["color"]) == _hex("k")
+        assert sorted(plotted["evdist1"]["gids"]) == drive_gids
+
+        # Only the requested subset of cell types is plotted, even with metadata
+        plotted = _plotted(
+            cell_response.plot_spikes_raster(
+                show=False, cell_types=["L2_pyramidal", "evdist1"]
+            )
+        )
+        assert list(plotted) == ["L2_pyramidal", "evdist1"]
+        assert _hex(plotted["L2_pyramidal"]["color"]) == _hex("g")
+
+        # Plotting does not change the cell type metadata
+        cell_response._cell_type_metadata["L5_basket"].pop("color")
+        with pytest.warns(UserWarning, match="Color not specified for metadata"):
+            cell_response.plot_spikes_raster(show=False)
+        assert "color" not in cell_response._cell_type_metadata["L5_basket"]
+
     # For the below, we only use the "yes_spikes" variant, since if there are no spikes
     # but someone is trying to overlay dipoles, then our logic for scaling the dipoles
     # to fit breaks down.
