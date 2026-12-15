@@ -108,11 +108,17 @@ def _simulate_single_trial(net, tstop, dt, trial_idx):
             if ca is not None:
                 ca_py[gid][sec_name] = ca.to_python()
 
-    dipole_cell_types = [
-        name
-        for name, data in neuron_net.net.cell_types.items()
-        if data["cell_metadata"].get("measure_dipole", False)
-    ]
+    cell_types = neuron_net.net.cell_types
+    # Order the columns by layer rather than by the order of ``net.cell_types``, since
+    # ``Dipole`` labels the per-cell-type columns as 'L2' then 'L5'.
+    dipole_cell_types = sorted(
+        (
+            name
+            for name, data in cell_types.items()
+            if data["cell_metadata"].get("measure_dipole", False)
+        ),
+        key=lambda name: str(cell_types[name]["cell_metadata"].get("layer", "")),
+    )
 
     dpl_data = None
 
