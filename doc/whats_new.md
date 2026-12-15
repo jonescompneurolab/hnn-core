@@ -40,6 +40,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Shivansh Bhageria][]
 - [Sahil Kumar][]
 - [Austin E. Soplata][]
 
@@ -52,6 +53,11 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   request review checklist in `.github/instructions/code-review.instructions.md`), and
   document how developers can add their own local-only AI configuration, by
   [Austin E. Soplata][] in {gh}`1438`.
+
+- Fix GUI simulations differing from API simulations of the same network: GUI drives and
+  tonic biases loaded with `tstop=None` now follow the simulation stop time instead of
+  keeping the stop time from when they were loaded, by [Shivansh Bhageria][] in
+  {gh}`1412`.
 
 ## 1.0.0 Release Notes
 

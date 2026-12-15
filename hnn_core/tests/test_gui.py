@@ -610,6 +610,87 @@ def test_gui_init_network(setup_reduced_gui, fix_load_featureful_tmp_path):
     check_equal_networks(net_from_gui, net_from_api)
 
 
+def _drive_tstop_widgets(gui):
+    """Return {drive_name: tstop widget} for drives that have a stop time."""
+    return {
+        drive["name"]: drive["tstop"] for drive in gui.drive_widgets if "tstop" in drive
+    }
+
+
+def test_gui_drive_tstop_follows_simulation_tstop(setup_reduced_gui):
+    """Drives loaded with tstop=None follow the simulation tstop (gh-1157)."""
+    gui = setup_reduced_gui
+    tstop_widgets = _drive_tstop_widgets(gui)
+    # the featureful network has a bursty drive, a Poisson drive, and a tonic bias,
+    # all with tstop=None
+    assert {"alpha_prox", "poisson", "tonic"}.issubset(tstop_widgets)
+
+    # `setup_reduced_gui` lowered tstop from its default to 70 after loading
+    assert gui.widget_tstop.value == 70
+    for name, widget in tstop_widgets.items():
+        assert widget.value == 70, name
+
+    # Raising the simulation tstop must also raise the drives' stop times, past their
+    # original widget bounds
+    gui.widget_tstop.value = 300
+    for name, widget in tstop_widgets.items():
+        assert widget.value == 300, name
+
+    # A stop time the user sets explicitly is left alone...
+    tstop_widgets["poisson"].value = 50
+    gui.widget_tstop.value = 120
+    assert tstop_widgets["poisson"].value == 50
+    assert tstop_widgets["alpha_prox"].value == 120
+    assert tstop_widgets["tonic"].value == 120
+
+    # ...until the user sets it back to the end of the simulation
+    tstop_widgets["poisson"].value = 120
+    gui.widget_tstop.value = 90
+    for name, widget in tstop_widgets.items():
+        assert widget.value == 90, name
+    plt.close("all")
+
+
+def test_gui_drive_tstop_explicit_value_kept(tmp_path, fix_load_featureful_tmp_path):
+    """Drives loaded with an explicit tstop keep it when the sim tstop changes."""
+    net = read_network_configuration(fix_load_featureful_tmp_path)
+    net.external_drives["poisson"]["dynamics"]["tstop"] = 60.0
+    net_path = tmp_path / "net_explicit_tstop.json"
+    write_network_configuration(net, net_path)
+
+    gui = HNNGUI(network_configuration=net_path)
+    gui.compose()
+    tstop_widgets = _drive_tstop_widgets(gui)
+    assert tstop_widgets["poisson"].value == 60.0
+
+    gui.widget_tstop.value = 100
+    assert tstop_widgets["poisson"].value == 60.0
+    assert tstop_widgets["alpha_prox"].value == 100
+    plt.close("all")
+
+
+def test_gui_vs_api_simulation_identical(
+    setup_reduced_gui, fix_load_featureful_tmp_path
+):
+    """The GUI and API simulate the same loaded network identically (gh-1157)."""
+    gui = setup_reduced_gui
+    sim_name = "gui_vs_api"
+    gui.widget_simulation_name.value = sim_name
+    gui.run_button.click()
+    dpls_gui = data_store.simulated_data[sim_name]["dpls"]
+
+    net_api = read_network_configuration(fix_load_featureful_tmp_path)
+    dpls_api = simulate_dipole(
+        net_api,
+        tstop=gui.widget_tstop.value,
+        dt=gui.widget_dt.value,
+        n_trials=1,
+    )
+
+    np.testing.assert_allclose(dpls_gui[0].data["agg"], dpls_api[0].data["agg"])
+    plt.close("all")
+
+
 @requires_mpi4py
 @requires_psutil
 @pytest.mark.uses_mpi
