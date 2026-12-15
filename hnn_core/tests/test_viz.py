@@ -12,7 +12,7 @@ import pytest
 
 from hnn_core import read_spikes
 from hnn_core import Dipole, CellResponse
-from hnn_core.dipole import simulate_dipole
+from hnn_core.dipole import average_dipoles, simulate_dipole
 from hnn_core.viz import (
     plot_cells,
     plot_dipole,
@@ -84,6 +84,27 @@ class TestDipoleViz:
         ):
             _, axes = plt.subplots(nrows=3, ncols=1)
             _ = plot_dipole(dpls, show=False, ax=axes, layer=["L2", "L5"])
+
+    def test_dipole_average_does_not_modify_input(self):
+        """Test that plot_dipole(average=True) leaves the list of dipoles as it is."""
+        times = np.arange(0.0, 20.0, 0.5)
+        rng = np.random.default_rng(0)
+        dpls = [Dipole(times, rng.normal(size=(len(times), 3))) for _ in range(3)]
+        dpls_before = list(dpls)
+
+        _, ax = plt.subplots()
+        plot_dipole(dpls, average=True, ax=ax, show=False)
+        assert dpls == dpls_before
+
+        # the trials and their average are still plotted
+        assert len(ax.lines) == len(dpls) + 1
+        expected_avg = np.mean([dpl.data["agg"] for dpl in dpls], axis=0)
+        assert_allclose(ax.lines[-1].get_ydata(), expected_avg)
+
+        # plotting again, or averaging the same list, still works
+        plot_dipole(dpls, average=True, show=False)
+        assert average_dipoles(dpls).nave == len(dpls)
+        plt.close("all")
 
     def test_multiple_tfr(self, fix_use_cached_sims):
         """Test TFR plotting of multiple dipoles and related scaling/sampling checks."""

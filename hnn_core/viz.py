@@ -482,6 +482,8 @@ def plot_dipole(
         _validate_type(this_dpl, Dipole, "dpl", "Dipole, list of Dipole")
 
     if average:
+        # append the average to a copy, so that the caller's list is not modified
+        dpl = dpl.copy()
         dpl.append(average_dipoles(dpl))
 
     scale_applied = dpl[0].scale_applied
