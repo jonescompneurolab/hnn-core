@@ -40,6 +40,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Shivansh Bhageria][]
 - [Sahil Kumar][]
 - [Austin E. Soplata][]
 
@@ -52,6 +53,11 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   request review checklist in `.github/instructions/code-review.instructions.md`), and
   document how developers can add their own local-only AI configuration, by
   [Austin E. Soplata][] in {gh}`1438`.
+
+- Fix `read_network_configuration`, `Network.get_global_synaptic_gains` and uploading a
+  network to the GUI raising an error for a `Network` with no connections of one type
+  (for example, no inhibitory-to-inhibitory connections), by [Shivansh Bhageria][] in
+  {gh}`1437`.
 
 ## 1.0.0 Release Notes
 

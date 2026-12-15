@@ -22,6 +22,7 @@ from hnn_core import (
     neymotin_2020_model,
     jones_2009_model,
     law_2021_model,
+    read_network_configuration,
     read_params,
     simulate_dipole,
 )
@@ -3094,6 +3095,39 @@ def test_get_global_synaptic_gains(fix_net_neymotin_2020):
     new_gains = {"e_e": 0.5, "e_i": 1.5, "i_e": 0.75, "i_i": 1.0}
     net.set_global_synaptic_gains(**new_gains)
     assert net.get_global_synaptic_gains() == new_gains
+
+
+def test_global_synaptic_gains_missing_connection_type(fix_net_neymotin_2020, tmp_path):
+    """Test synaptic gains of a Network that lacks a type of connection."""
+    net, _ = fix_net_neymotin_2020(reduced=True)
+    # remove all inhibitory-to-inhibitory connections
+    i_i_conn_indices = pick_connection(
+        net,
+        src_gids=["L2_basket", "L5_basket"],
+        target_gids=["L2_basket", "L5_basket"],
+    )
+    assert len(i_i_conn_indices) > 0
+    for conn_idx in sorted(i_i_conn_indices, reverse=True):
+        del net.connectivity[conn_idx]
+
+    assert _check_global_synaptic_gains_uniformity(net) is True
+    net.set_global_synaptic_gains(e_e=0.5)
+    assert net.get_global_synaptic_gains() == {"e_e": 0.5, "e_i": 1.0, "i_e": 1.0}
+
+    # a Network without any of these connections can be saved and read back
+    fname = tmp_path / "net_no_i_i.json"
+    net.write_configuration(fname)
+    net_read = read_network_configuration(fname)
+    assert len(net_read.connectivity) == len(net.connectivity)
+    assert net_read.get_global_synaptic_gains() == net.get_global_synaptic_gains()
+
+    # same for a Network without any connections at all
+    net.clear_connectivity()
+    assert _check_global_synaptic_gains_uniformity(net) is True
+    assert net.get_global_synaptic_gains() == dict()
+    fname = tmp_path / "net_no_connections.json"
+    net.write_configuration(fname)
+    assert read_network_configuration(fname).connectivity == list()
 
 
 @pytest.mark.parametrize(

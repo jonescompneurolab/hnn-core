@@ -360,6 +360,37 @@ def test_gui_smart_gains_upload_connectivity(setup_reduced_gui):
     plt.close("all")
 
 
+def test_gui_upload_connectivity_missing_connection_type(
+    setup_reduced_gui, fix_net_neymotin_2020, tmp_path
+):
+    """Test uploading a Network that lacks a type of connection to the GUI."""
+    gui = setup_reduced_gui
+
+    net, _ = fix_net_neymotin_2020(reduced=True)
+    # remove all inhibitory-to-inhibitory connections
+    i_i_conn_indices = pick_connection(
+        net,
+        src_gids=["L2_basket", "L5_basket"],
+        target_gids=["L2_basket", "L5_basket"],
+    )
+    for conn_idx in sorted(i_i_conn_indices, reverse=True):
+        del net.connectivity[conn_idx]
+    net.set_global_synaptic_gains(e_e=0.5)
+
+    fname = tmp_path / "net_no_i_i.json"
+    write_network_configuration(net, fname)
+    gui._simulate_upload_connectivity(fname)
+
+    # the global gains present in the Network are loaded, and the gain of the
+    # missing connection type falls back to its default
+    assert {
+        gain_type: widget.value for gain_type, widget in gui.global_gain_widgets.items()
+    } == {"e_e": 0.5, "e_i": 1.0, "i_e": 1.0, "i_i": 1.0}
+    assert _conn_widget_lookup(gui, "L2_basket", "L2_basket") is None
+
+    plt.close("all")
+
+
 def test_gui_upload_drives(tmp_path, setup_full_gui, fix_load_featureful_tmp_path):
     """Test if gui handles uploaded drive parameters correctly"""
     gui = setup_full_gui
