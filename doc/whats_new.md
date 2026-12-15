@@ -40,6 +40,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### People who contributed to this release:
 
+- [Shivansh Bhageria][]
 - [Sahil Kumar][]
 - [Austin E. Soplata][]
 
@@ -52,6 +53,10 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   request review checklist in `.github/instructions/code-review.instructions.md`), and
   document how developers can add their own local-only AI configuration, by
   [Austin E. Soplata][] in {gh}`1438`.
+
+- Fix `CellResponse.write` writing every trial to the same file, so that only the last
+  trial was kept, when `fname` has no format string; the trial index is now appended to
+  the file name as documented, by [Shivansh Bhageria][] in {gh}`1435`.
 
 ## 1.0.0 Release Notes
 
