@@ -71,8 +71,8 @@ class BatchSimulate(object):
         If True, save currents results. Note, `save_outputs` must be True.
         Default: False.
     save_calcium : bool, optional
-        If True, save calcium concentrations.
-        Note, `save_outputs` must be True.
+        If True, save calcium concentrations. Note, `save_outputs` must be True,
+        and calcium must be recorded with `record_ca`.
         Default: False.
     record_vsec : {False, 'all', 'soma'}
         Option to record voltages from all sections ('all'), or just
@@ -80,6 +80,9 @@ class BatchSimulate(object):
     record_isec : {False, 'all', 'soma'}
         Option to record voltages from all sections ('all'), or just
         the soma ('soma'). Default: False.
+    record_ca : {False, 'all', 'soma'}
+        Option to record calcium concentration from all sections ('all'), or
+        just the soma ('soma'). Default: False.
     postproc : bool, default=False
         Deprecated. If True, smoothing (``dipole_smooth_win``) and scaling
         (``dipole_scalefctr``) values are read from the ``Network``'s parameter file,
@@ -129,6 +132,7 @@ class BatchSimulate(object):
         save_calcium=False,
         record_vsec=False,
         record_isec=False,
+        record_ca=False,
         postproc=False,
         clear_cache=False,
         summary_func=None,
@@ -149,6 +153,7 @@ class BatchSimulate(object):
         _validate_type(save_calcium, types=(bool,), item_name="save_calcium")
         _check_option("record_vsec", record_vsec, ["all", "soma", False])
         _check_option("record_isec", record_isec, ["all", "soma", False])
+        _check_option("record_ca", record_ca, ["all", "soma", False])
         _validate_type(clear_cache, types=(bool,), item_name="clear_cache")
 
         if set_params is not None and not callable(set_params):
@@ -174,6 +179,7 @@ class BatchSimulate(object):
         self.save_calcium = save_calcium
         self.record_vsec = record_vsec
         self.record_isec = record_isec
+        self.record_ca = record_ca
         self.postproc = postproc
         self.clear_cache = clear_cache
         self.summary_func = summary_func
@@ -343,6 +349,7 @@ class BatchSimulate(object):
                 n_trials=self.n_trials,
                 record_vsec=self.record_vsec,
                 record_isec=self.record_isec,
+                record_ca=self.record_ca,
                 postproc=self.postproc,
                 verbose=self._verbose,
                 baseline_correction=self.baseline_correction,
