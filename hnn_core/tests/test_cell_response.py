@@ -351,6 +351,50 @@ def test_cell_response(tmp_path, input_metadata):
     plt.close("all")
 
 
+@pytest.mark.parametrize(
+    "fname, expected_fnames, expected_single_fname",
+    [
+        ("spk_%d.txt", ["spk_0.txt", "spk_1.txt"], "spk_0.txt"),
+        ("spk_{0}.txt", ["spk_0.txt", "spk_1.txt"], "spk_0.txt"),
+        # without a format string, the trial index is appended to the name
+        # when there is more than one trial
+        ("spk.txt", ["spk_0.txt", "spk_1.txt"], "spk.txt"),
+        ("spk", ["spk_0", "spk_1"], "spk"),
+    ],
+)
+def test_cell_response_write_one_file_per_trial(
+    tmp_path, fname, expected_fnames, expected_single_fname
+):
+    """Test that each trial is written to its own file."""
+    spike_times = [[2.5], [7.0, 9.0]]
+    spike_gids = [[0], [1, 1]]
+    spike_types = [["L2_basket"], ["L5_pyramidal", "L5_pyramidal"]]
+
+    def _check_written(n_trials, out_dir, expected_fnames):
+        cell_response = CellResponse(
+            cell_type_names=["L2_basket", "L5_pyramidal"],
+            spike_times=spike_times[:n_trials],
+            spike_gids=spike_gids[:n_trials],
+            spike_types=spike_types[:n_trials],
+        )
+        out_dir.mkdir()
+        cell_response.write(out_dir / fname)
+        assert sorted(path.name for path in out_dir.iterdir()) == expected_fnames
+        for trial_idx, trial_fname in enumerate(expected_fnames):
+            lines = (out_dir / trial_fname).read_text().splitlines()
+            assert [line.split("\t") for line in lines] == [
+                [f"{time:.3f}", str(gid), spike_type]
+                for time, gid, spike_type in zip(
+                    spike_times[trial_idx],
+                    spike_gids[trial_idx],
+                    spike_types[trial_idx],
+                )
+            ]
+
+    _check_written(2, tmp_path / "two_trials", expected_fnames)
+    _check_written(1, tmp_path / "one_trial", [expected_single_fname])
+
+
 def test_rate_over_time_trial_idx():
     """Test all non-validation code paths of rate_over_time.
 
