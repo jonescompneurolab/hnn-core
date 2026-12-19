@@ -3,6 +3,8 @@ from os import environ
 import io
 import itertools
 import re
+import subprocess
+import sys
 from contextlib import redirect_stdout
 from importlib.metadata import PackageNotFoundError, distribution
 from threading import Thread, Event
@@ -17,6 +19,7 @@ import pytest
 
 from hnn_core import parallel_backends
 from hnn_core import (
+    JoblibBackend,
     MPIBackend,
     neymotin_2020_model,
     read_spikes,
@@ -754,3 +757,31 @@ def test_mpibackend_lib_path(monkeypatch, tmp_path):
     expected = re.escape(f"MPI_LIB_NRN_PATH={tmp_path / 'libmpi.so.40'}")
     with pytest.raises(RuntimeError, match=f"^{expected}$"):
         backend.simulate(net, tstop=1, dt=0.025, n_trials=1)
+
+
+@requires_mpi4py
+@requires_psutil
+@pytest.mark.uses_mpi
+def test_user_launched_mpi(fix_net_neymotin_2020, tmp_path):
+    """Test running MPIBackend on MPI processes started by the user"""
+    script = Path(__file__).parent / "script_user_launched_mpi.py"
+    out_file = tmp_path / "result.npz"
+    proc = subprocess.run(
+        ["mpiexec", "-np", "2", sys.executable, str(script), str(out_file)],
+        env=_get_mpi_env(),
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    result = np.load(out_file)
+
+    # Check that both processes shared one simulation
+    assert result["n_hosts"] == 2
+
+    # Check that the dipole matches a simulation without MPI
+    net, _ = fix_net_neymotin_2020(add_erp_drives=True, mesh_shape=(3, 3))
+    with JoblibBackend(n_jobs=1):
+        dpl = simulate_dipole(net, tstop=40, dt=0.025, n_trials=1)[0]
+    assert_allclose(result["dpl"], dpl.data["agg"], atol=1e-12)
