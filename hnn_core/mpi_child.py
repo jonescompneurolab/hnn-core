@@ -39,6 +39,10 @@ class MPISimulation(object):
     ----------
     skip_mpi_import : bool | None
         Skip importing MPI. Only useful for testing with pytest.
+    launched_as_subprocess : bool, default=False
+        If True, MPI is finalized on exit.
+    verbose_subprocess : bool, default=False
+        If True, prints progress messages and status updates to log file.
 
     Attributes
     ----------
@@ -46,8 +50,7 @@ class MPISimulation(object):
         The handle used for communicating among MPI processes
     rank : int
         The rank for each processor part of the MPI communicator
-    verbose_subprocess: boolean
-        If True, prints progress messages and status updates to log file.
+
     """
 
     def __init__(
@@ -218,6 +221,32 @@ class MPISimulation(object):
 def run_mpi_simulation(
     net=None, tstop=None, dt=None, n_trials=None, launched_as_subprocess=False
 ):
+    """Run MPI simulation(s) on the current rank
+
+    This is used by both ways of launching MPI. If HNN launched MPI, this is called
+    when mpi_child.py is run as a script. If the user launched MPI, MPIBackend calls
+    this directly on each rank.
+
+    Parameters
+    ----------
+    net : Network object | None, default=None
+        The Network object specifying how cells are connected.
+    tstop : float | None, default=None
+        The simulation stop time (ms).
+    dt : float | None, default=None
+        The integration time step of h.CVode (ms)
+    n_trials : int | None, default=None
+        Number of trials to simulate.
+    launched_as_subprocess : bool, default=False
+        If True, the arguments above are ignored and read from stdin instead, and
+        the results are sent to the parent process.
+
+    Returns
+    -------
+    sim_data : list of dict
+        The simulation data for each trial. Only rank 0 has the complete spiking data.
+    """
+
     verbose_subprocess = "--verbose-subprocess" in sys.argv
 
     with MPISimulation(

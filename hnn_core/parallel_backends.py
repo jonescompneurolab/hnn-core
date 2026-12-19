@@ -1057,6 +1057,7 @@ class MPIBackend(object):
     mpi_cmd : str
         The name of the mpi launcher executable. Will use 'mpiexec' (openmpi)
         by default.
+        Use 'USER_LAUNCHED_MPI' if your script was already started with MPI.
     use_hwthreading_if_found : bool
         Specifies whether the class should try to detect hardware-threading,
         and, if it is found, then both use MPI's '--use-hwthread-cpus' option
@@ -1114,6 +1115,8 @@ class MPIBackend(object):
         with the JoblibBackend
     mpi_cmd : list of str
         The mpi command with number of procs and options to be passed to Popen
+    user_launched_mpi : bool
+        If True, the simulation runs on MPI processes started by the user.
     expected_data_length : int
         Used to check consistency between data that was sent and what
         MPIBackend received.
