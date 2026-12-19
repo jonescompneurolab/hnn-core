@@ -1164,7 +1164,7 @@ class MPIBackend(object):
 
         # Begin constructing the main command.
         self.mpi_cmd = mpi_cmd
-        if not mpi_cmd == "ALREADYMPI":
+        if not mpi_cmd == "USER_LAUNCHED_MPI":
             # Use the hwthread option if the user wants to force it. Otherwise, use
             # hardware-threading if:
             # 1. the user has not changed 'override_hwthreading_option',
@@ -1214,7 +1214,7 @@ class MPIBackend(object):
                 )
             )
 
-            self.alreadympi = False
+            self.user_launched_mpi = False
         else:
             from mpi4py import MPI
 
@@ -1223,7 +1223,7 @@ class MPIBackend(object):
             self.size = self.comm.Get_size()
             os.environ["MPLCONFIGDIR"] = ".config" + "{}".format(self.rank)
             self.mpi_cmd = ""
-            self.alreadympi = True
+            self.user_launched_mpi = True
 
         # Split the command into shell arguments for passing to Popen
         use_posix = True if sys.platform != "win32" else False
@@ -1242,7 +1242,7 @@ class MPIBackend(object):
 
         _BACKEND = self._old_backend
 
-        if self.n_procs > 1 and not self.alreadympi:
+        if self.n_procs > 1 and not self.user_launched_mpi:
             kill_proc_name("nrniv")
 
     def simulate(
@@ -1311,7 +1311,7 @@ class MPIBackend(object):
             f"distributing network neurons over {self.n_procs} processes."
         )
 
-        if not self.alreadympi:
+        if not self.user_launched_mpi:
             env = _get_mpi_env(
                 autoload_mpi_library=self.autoload_mpi_library,
                 mpi_lib_path=self.mpi_lib_path,
@@ -1327,9 +1327,11 @@ class MPIBackend(object):
                 universal_newlines=True,
             )
         else:
-            from .mpi_child import runit
+            from .mpi_child import run_mpi_simulation
 
-            sim_data = runit(net=net, dt=dt, tstop=tstop, n_trials=n_trials)
+            sim_data = run_mpi_simulation(
+                net=net, dt=dt, tstop=tstop, n_trials=n_trials
+            )
         dpls = _gather_trial_data(
             sim_data, net, n_trials, postproc, baseline_correction
         )

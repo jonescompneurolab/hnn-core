@@ -51,12 +51,15 @@ class MPISimulation(object):
     """
 
     def __init__(
-        self, skip_mpi_import=False, commandline=False, verbose_subprocess=False
+        self,
+        skip_mpi_import=False,
+        launched_as_subprocess=False,
+        verbose_subprocess=False,
     ):
 
         self.skip_mpi_import = skip_mpi_import
         self.logger = None
-        self.commandline = commandline
+        self.launched_as_subprocess = launched_as_subprocess
 
         if skip_mpi_import:
             self.rank = 0
@@ -83,7 +86,7 @@ class MPISimulation(object):
     def __exit__(self, type, value, traceback):
         # skip Finalize() if we didn't import MPI on __init__
         if hasattr(self, "comm"):
-            if self.commandline:
+            if self.launched_as_subprocess:
                 from mpi4py import MPI
 
                 MPI.Finalize()
@@ -212,16 +215,19 @@ class MPISimulation(object):
         return sim_data
 
 
-def runit(net=None, tstop=None, dt=None, n_trials=None, commandline=False):
+def run_mpi_simulation(
+    net=None, tstop=None, dt=None, n_trials=None, launched_as_subprocess=False
+):
     verbose_subprocess = "--verbose-subprocess" in sys.argv
 
     with MPISimulation(
-        commandline=commandline, verbose_subprocess=verbose_subprocess
+        launched_as_subprocess=launched_as_subprocess,
+        verbose_subprocess=verbose_subprocess,
     ) as mpi_sim:
-        if commandline:
+        if launched_as_subprocess:
             net, tstop, dt, n_trials = mpi_sim._read_net()
         sim_data = mpi_sim.run(net, tstop, dt, n_trials)
-        if commandline:
+        if launched_as_subprocess:
             mpi_sim._send_data_to_parent_process(sim_data)
             mpi_sim._wait_for_exit_signal()
     return sim_data
@@ -234,7 +240,7 @@ if __name__ == "__main__":
 
     rc = 0
     try:
-        runit(commandline=True)
+        run_mpi_simulation(launched_as_subprocess=True)
     except Exception:
         # This can be useful to indicate the problem to the
         # caller (in parallel_backends.py)
