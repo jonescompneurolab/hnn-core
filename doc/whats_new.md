@@ -36,7 +36,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   yourself (for example, `mpiexec -np 4 python script.py`) and set `mpi_cmd` to
   `USER_LAUNCHED_MPI`, so that the processes share one simulation. Note that `mpi4py`
   must be imported before `hnn_core`. Started by [kenneth59715][] in {gh}`998` and
-  continued by [Sahil Kumar][].
+  continued by [Sahil Kumar][] in {gh} `1446`.
 
 ### Deprecations
 
