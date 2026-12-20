@@ -1126,6 +1126,7 @@ class MPIBackend(object):
         simulation is running.
     verbose : bool, default False
         If True, prints progress messages and status updates to stdout.
+
     Notes
     -----
     By default, MPIBackend spawns its own child processes, based on 'n_procs'. Some
@@ -1230,9 +1231,7 @@ class MPIBackend(object):
                 " nrniv -python -mpi -nobanner "
                 + sys.executable
                 + " "
-                + os.path.join(
-                    os.path.dirname(sys.modules[__name__].__file__), "mpi_child.py"
-                )
+                + str(Path(sys.modules[__name__].__file__).parent / "mpi_child.py")
             )
 
             self.user_launched_mpi = False
