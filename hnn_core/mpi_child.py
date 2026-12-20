@@ -39,6 +39,10 @@ class MPISimulation(object):
     ----------
     skip_mpi_import : bool | None
         Skip importing MPI. Only useful for testing with pytest.
+    launched_as_subprocess : bool, default=False
+        If True, MPI is finalized on exit.
+    verbose_subprocess : bool, default=False
+        If True, prints progress messages and status updates to log file.
 
     Attributes
     ----------
@@ -46,13 +50,20 @@ class MPISimulation(object):
         The handle used for communicating among MPI processes
     rank : int
         The rank for each processor part of the MPI communicator
-    verbose_subprocess: boolean
-        If True, prints progress messages and status updates to log file.
+
     """
 
-    def __init__(self, skip_mpi_import=False, verbose_subprocess=False):
+    def __init__(
+        self,
+        skip_mpi_import=False,
+        launched_as_subprocess=False,
+        verbose_subprocess=False,
+    ):
+
         self.skip_mpi_import = skip_mpi_import
         self.logger = None
+        self.launched_as_subprocess = launched_as_subprocess
+
         if skip_mpi_import:
             self.rank = 0
         else:
@@ -78,9 +89,10 @@ class MPISimulation(object):
     def __exit__(self, type, value, traceback):
         # skip Finalize() if we didn't import MPI on __init__
         if hasattr(self, "comm"):
-            from mpi4py import MPI
+            if self.launched_as_subprocess:
+                from mpi4py import MPI
 
-            MPI.Finalize()
+                MPI.Finalize()
 
     def _read_net(self):
         """Read net broadcasted to all ranks on stdin"""
@@ -206,20 +218,58 @@ class MPISimulation(object):
         return sim_data
 
 
+def run_mpi_simulation(
+    net=None, tstop=None, dt=None, n_trials=None, launched_as_subprocess=False
+):
+    """Run MPI simulation(s) on the current rank
+
+    This is used by both ways of launching MPI. If HNN launched MPI, this is called
+    when mpi_child.py is run as a script. If the user launched MPI, MPIBackend calls
+    this directly on each rank.
+
+    Parameters
+    ----------
+    net : Network object | None, default=None
+        The Network object specifying how cells are connected.
+    tstop : float | None, default=None
+        The simulation stop time (ms).
+    dt : float | None, default=None
+        The integration time step of h.CVode (ms)
+    n_trials : int | None, default=None
+        Number of trials to simulate.
+    launched_as_subprocess : bool, default=False
+        If True, the arguments above are ignored and read from stdin instead, and
+        the results are sent to the parent process.
+
+    Returns
+    -------
+    sim_data : list of dict
+        The simulation data for each trial. Only rank 0 has the complete spiking data.
+    """
+
+    verbose_subprocess = "--verbose-subprocess" in sys.argv
+
+    with MPISimulation(
+        launched_as_subprocess=launched_as_subprocess,
+        verbose_subprocess=verbose_subprocess,
+    ) as mpi_sim:
+        if launched_as_subprocess:
+            net, tstop, dt, n_trials = mpi_sim._read_net()
+        sim_data = mpi_sim.run(net, tstop, dt, n_trials)
+        if launched_as_subprocess:
+            mpi_sim._send_data_to_parent_process(sim_data)
+            mpi_sim._wait_for_exit_signal()
+    return sim_data
+
+
 if __name__ == "__main__":
     """This file is called on command-line from nrniv"""
 
     import traceback
 
     rc = 0
-    verbose_subprocess = "--verbose-subprocess" in sys.argv
-
     try:
-        with MPISimulation(verbose_subprocess=verbose_subprocess) as mpi_sim:
-            net, tstop, dt, n_trials = mpi_sim._read_net()
-            sim_data = mpi_sim.run(net, tstop, dt, n_trials)
-            mpi_sim._send_data_to_parent_process(sim_data)
-            mpi_sim._wait_for_exit_signal()
+        run_mpi_simulation(launched_as_subprocess=True)
     except Exception:
         # This can be useful to indicate the problem to the
         # caller (in parallel_backends.py)

@@ -30,6 +30,14 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### New Features
 
+- {class}`~hnn_core.MPIBackend` can now run natively on MPI processes that the user has already
+  started. By default, `MPIBackend` spawns its own child processes, but some HPC clusters
+  do not allow this, so it could not run there. Now you can start your script with MPI
+  yourself (for example, `mpiexec -np 4 python script.py`) and set `mpi_cmd` to
+  `USER_LAUNCHED_MPI`, so that the processes share one simulation. Note that `mpi4py`
+  must be imported before `hnn_core`. Started by [kenneth59715][] in {gh}`998` and
+  continued by [Sahil Kumar][] in {gh} `1446`.
+
 ### Deprecations
 
 ### Upcoming Deprecations
@@ -1912,3 +1920,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
 [Sahil Kumar]: https://github.com/sahil07-rg
+[kenneth59715]: https://github.com/kenneth59715

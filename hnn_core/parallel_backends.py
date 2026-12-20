@@ -1057,6 +1057,7 @@ class MPIBackend(object):
     mpi_cmd : str
         The name of the mpi launcher executable. Will use 'mpiexec' (openmpi)
         by default.
+        Use 'USER_LAUNCHED_MPI' if your script was already started with MPI.
     use_hwthreading_if_found : bool
         Specifies whether the class should try to detect hardware-threading,
         and, if it is found, then both use MPI's '--use-hwthread-cpus' option
@@ -1114,6 +1115,8 @@ class MPIBackend(object):
         with the JoblibBackend
     mpi_cmd : list of str
         The mpi command with number of procs and options to be passed to Popen
+    user_launched_mpi : bool
+        If True, the simulation runs on MPI processes started by the user.
     expected_data_length : int
         Used to check consistency between data that was sent and what
         MPIBackend received.
@@ -1123,6 +1126,25 @@ class MPIBackend(object):
         simulation is running.
     verbose : bool, default False
         If True, prints progress messages and status updates to stdout.
+
+    Notes
+    -----
+    By default, MPIBackend spawns its own child processes, based on 'n_procs'. Some
+    HPC clusters do not allow spawning these processes, so MPIBackend cannot run there.
+    In that case, start your script with MPI yourself and set the
+    'mpi_cmd' to 'USER_LAUNCHED_MPI', so that the processes share one simulation.
+
+    'mpi4py' must be imported before 'hnn_core', and 'n_procs' should match the
+    number of processes. For example, run this with 'mpiexec -np 4 python script.py'::
+
+        from mpi4py import MPI
+        from hnn_core import MPIBackend, neymotin_2020_model, simulate_dipole
+
+        net = neymotin_2020_model(add_erp_drives=True)
+        with MPIBackend(n_procs=4, mpi_cmd='USER_LAUNCHED_MPI'):
+            dpls = simulate_dipole(net, tstop=170)
+
+    Only rank 0 has the complete spiking data.
     """
 
     def __init__(
@@ -1164,54 +1186,64 @@ class MPIBackend(object):
 
         # Begin constructing the main command.
         self.mpi_cmd = mpi_cmd
+        if not mpi_cmd == "USER_LAUNCHED_MPI":
+            # Use the hwthread option if the user wants to force it. Otherwise, use
+            # hardware-threading if:
+            # 1. the user has not changed 'override_hwthreading_option',
+            # 2. if the user wants to use hardware-threading, and
+            # 3. hardware-threading is detected.
+            if (override_hwthreading_option is True) or (
+                (override_hwthreading_option is None)
+                and (use_hwthreading_if_found is True)
+                and hwthreading_available
+            ):
+                self.mpi_cmd += " --use-hwthread-cpus"
 
-        # Use the hwthread option if the user wants to force it. Otherwise, use
-        # hardware-threading if:
-        # 1. the user has not changed 'override_hwthreading_option',
-        # 2. if the user wants to use hardware-threading, and
-        # 3. hardware-threading is detected.
-        if (override_hwthreading_option is True) or (
-            (override_hwthreading_option is None)
-            and (use_hwthreading_if_found is True)
-            and hwthreading_available
-        ):
-            self.mpi_cmd += " --use-hwthread-cpus"
+            # Use the oversubscribe option if the user wants to force
+            # it. Otherwise, if the user has not changed
+            # 'override_oversubscribe_option', use our original heuristic: did user
+            # specify the number of cores (see `n_procs` logic above), AND did they
+            # specify more cores than are available?
+            if (override_oversubscribe_option is True) or (
+                (override_oversubscribe_option is None)
+                and (self.n_procs > n_available_cores)
+            ):
+                warn(
+                    "Number of requested MPI processes exceeds available "
+                    "cores. Enabling MPI oversubscription automatically."
+                )
+                self.mpi_cmd += " --oversubscribe"
+            elif (override_oversubscribe_option is False) and (
+                self.n_procs > n_available_cores
+            ):
+                warn(
+                    "Number of requested MPI processes exceeds available "
+                    "cores. However, you have forced off MPI oversubscription. The"
+                    "MPI simulation will almost certainly fail. If you see this"
+                    "message, you should either decrease the number of 'n_procs'"
+                    "used or re-enable oversubscription, unless you know what you"
+                    "are doing and have made alternative changes. "
+                )
+                pass
 
-        # Use the oversubscribe option if the user wants to force
-        # it. Otherwise, if the user has not changed
-        # 'override_oversubscribe_option', use our original heuristic: did user
-        # specify the number of cores (see `n_procs` logic above), AND did they
-        # specify more cores than are available?
-        if (override_oversubscribe_option is True) or (
-            (override_oversubscribe_option is None)
-            and (self.n_procs > n_available_cores)
-        ):
-            warn(
-                "Number of requested MPI processes exceeds available "
-                "cores. Enabling MPI oversubscription automatically."
+            self.mpi_cmd += " -np " + str(self.n_procs)
+            self.mpi_cmd += (
+                " nrniv -python -mpi -nobanner "
+                + sys.executable
+                + " "
+                + str(Path(sys.modules[__name__].__file__).parent / "mpi_child.py")
             )
-            self.mpi_cmd += " --oversubscribe"
-        elif (override_oversubscribe_option is False) and (
-            self.n_procs > n_available_cores
-        ):
-            warn(
-                "Number of requested MPI processes exceeds available "
-                "cores. However, you have forced off MPI oversubscription. The"
-                "MPI simulation will almost certainly fail. If you see this"
-                "message, you should either decrease the number of 'n_procs'"
-                "used or re-enable oversubscription, unless you know what you"
-                "are doing and have made alternative changes. "
-            )
-            pass
 
-        self.mpi_cmd += " -np " + str(self.n_procs)
+            self.user_launched_mpi = False
+        else:
+            from mpi4py import MPI
 
-        self.mpi_cmd += (
-            " nrniv -python -mpi -nobanner "
-            + sys.executable
-            + " "
-            + str(Path(sys.modules[__name__].__file__).parent / "mpi_child.py")
-        )
+            self.comm = MPI.COMM_WORLD
+            self.rank = self.comm.Get_rank()
+            self.size = self.comm.Get_size()
+            os.environ["MPLCONFIGDIR"] = ".config" + "{}".format(self.rank)
+            self.mpi_cmd = ""
+            self.user_launched_mpi = True
 
         # Split the command into shell arguments for passing to Popen
         use_posix = True if sys.platform != "win32" else False
@@ -1230,8 +1262,7 @@ class MPIBackend(object):
 
         _BACKEND = self._old_backend
 
-        # always kill nrniv processes for good measure
-        if self.n_procs > 1:
+        if self.n_procs > 1 and not self.user_launched_mpi:
             kill_proc_name("nrniv")
 
     def simulate(
@@ -1300,21 +1331,27 @@ class MPIBackend(object):
             f"distributing network neurons over {self.n_procs} processes."
         )
 
-        env = _get_mpi_env(
-            autoload_mpi_library=self.autoload_mpi_library,
-            mpi_lib_path=self.mpi_lib_path,
-        )
-        self.proc, sim_data = run_subprocess(
-            command=self.mpi_cmd,
-            obj=[net, tstop, dt, n_trials],
-            timeout=10,
-            proc_queue=self.proc_queue,
-            verbose=self.verbose,
-            env=env,
-            cwd=os.getcwd(),
-            universal_newlines=True,
-        )
+        if not self.user_launched_mpi:
+            env = _get_mpi_env(
+                autoload_mpi_library=self.autoload_mpi_library,
+                mpi_lib_path=self.mpi_lib_path,
+            )
+            self.proc, sim_data = run_subprocess(
+                command=self.mpi_cmd,
+                obj=[net, tstop, dt, n_trials],
+                timeout=10,
+                proc_queue=self.proc_queue,
+                verbose=self.verbose,
+                env=env,
+                cwd=os.getcwd(),
+                universal_newlines=True,
+            )
+        else:
+            from .mpi_child import run_mpi_simulation
 
+            sim_data = run_mpi_simulation(
+                net=net, dt=dt, tstop=tstop, n_trials=n_trials
+            )
         dpls = _gather_trial_data(
             sim_data, net, n_trials, postproc, baseline_correction
         )
