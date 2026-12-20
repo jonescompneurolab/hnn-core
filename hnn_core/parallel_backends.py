@@ -1126,6 +1126,24 @@ class MPIBackend(object):
         simulation is running.
     verbose : bool, default False
         If True, prints progress messages and status updates to stdout.
+    Notes
+    -----
+    By default, MPIBackend spawns its own child processes, based on 'n_procs'. Some
+    HPC clusters do not allow spawning these processes, so MPIBackend cannot run there.
+    In that case, start your script with MPI yourself and set the
+    'mpi_cmd' to 'USER_LAUNCHED_MPI', so that the processes share one simulation.
+
+    'mpi4py' must be imported before 'hnn_core', and 'n_procs' should match the
+    number of processes. For example, run this with 'mpiexec -np 4 python script.py'::
+
+        from mpi4py import MPI
+        from hnn_core import MPIBackend, neymotin_2020_model, simulate_dipole
+
+        net = neymotin_2020_model(add_erp_drives=True)
+        with MPIBackend(n_procs=4, mpi_cmd='USER_LAUNCHED_MPI'):
+            dpls = simulate_dipole(net, tstop=170)
+
+    Only rank 0 has the complete spiking data.
     """
 
     def __init__(
