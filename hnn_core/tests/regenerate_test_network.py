@@ -10,7 +10,7 @@ assets_path = Path(hnn_core_root, "tests", "assets")
 
 
 def jones_2009_additional_features(use_dataframe=False):
-    """ Used for buildign with additional feautres -> dataframe 
+    """ Used for buildign with additional features -> dataframe 
     use_dataframe : bool
         Passed through to neymotin_2020_model, for tests that need to build
         this network with use_dataframe=True instead of the default. Does
