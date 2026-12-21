@@ -946,11 +946,7 @@ def _fake_click(fig, ax, point, button=1):
 def test_network_visualization(fix_net_model, request, use_dataframe):
     """Test network visualisations."""
     net_model = request.getfixturevalue(fix_net_model)
-    if use_dataframe and fix_net_model == "fix_net_duecker_ET":
-        pytest.skip("DataFrame connectivity is only available for the Neymotin model")
-    net, net_customizations = net_model(
-        reduced=True, **({"use_dataframe": True} if use_dataframe else {})
-    )
+    net, net_customizations = net_model(reduced=True, use_dataframe=use_dataframe)
     inh_name_suffix = net_customizations["inh_name_suffix"]
     plot_cells(net)
     ax = net.cell_types["L2_pyramidal"]["cell_object"].plot_morphology()
@@ -1048,7 +1044,7 @@ def test_network_visualization(fix_net_model, request, use_dataframe):
     )
     if use_dataframe:
         conn_idx = pick_connection_from_dataframe(
-            net, src_gids="L2_pyramidal", target_gids="L5_basket"
+            net, src_gids="L2_pyramidal", target_gids=f"L5_{inh_name_suffix}"
         )[-1]
     fig = plot_cell_connectivity(net, conn_idx, show=False)
     ax_src, ax_target, _ = fig.axes

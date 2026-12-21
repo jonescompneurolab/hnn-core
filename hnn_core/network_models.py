@@ -877,7 +877,9 @@ def calcium_model(
     return net
 
 
-def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
+def duecker_ET_model(
+    params=None, add_erp_drives=False, mesh_shape=(10, 10), use_dataframe=False
+):
     """Instantiate the human-derived model from Duecker et al. 2026 (publication pending)
 
     Parameters
@@ -893,6 +895,9 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
         current values may not be the final values used in the publication.
     mesh_shape : tuple of int (default: (10, 10))
         Defines the (n_x, n_y) shape of the grid of pyramidal cells.
+
+    use_dataframe : bool, default=False
+        If True, build synapses and connections from the connectivity DataFrame.
 
     Returns
     -------
@@ -1005,6 +1010,7 @@ def duecker_ET_model(params=None, add_erp_drives=False, mesh_shape=(10, 10)):
         mesh_shape=mesh_shape,
         pos_dict=pos_dict,
         cell_types=cell_types,
+        use_dataframe=use_dataframe,
     )
 
     # check variant and cell types. Basket cells are replaced by

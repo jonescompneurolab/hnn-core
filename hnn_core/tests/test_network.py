@@ -1028,13 +1028,9 @@ def test_network_reset_to_original_cell_positions(
 
 
 @pytest.mark.parametrize(
-    "fix_net_model,use_dataframe",
-    [
-        ("fix_net_neymotin_2020", False),
-        ("fix_net_neymotin_2020", True),
-        ("fix_net_duecker_ET", False),
-    ],
+    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
 )
+@pytest.mark.parametrize("use_dataframe", [False, True])
 def test_network_drives(fix_default_params, fix_net_model, request, use_dataframe):
     """Test manipulation of drives in the network object."""
     with pytest.raises(TypeError, match="params must be an instance of dict"):
@@ -1042,9 +1038,7 @@ def test_network_drives(fix_default_params, fix_net_model, request, use_datafram
 
     params = fix_default_params
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model(
-        **({"use_dataframe": True} if use_dataframe else {})
-    )
+    net, net_customizations = net_model(use_dataframe=use_dataframe)
     inh_name_suffix = net_customizations["inh_name_suffix"]
     short_inh_name_suffix = net_customizations["short_inh_name_suffix"]
 
@@ -2014,13 +2008,9 @@ def test_tonic_biases_legacy_params_api(fix_default_params, use_dataframe):
 
 
 @pytest.mark.parametrize(
-    "fix_net_model,use_dataframe",
-    [
-        ("fix_net_neymotin_2020", False),
-        ("fix_net_neymotin_2020", True),
-        ("fix_net_duecker_ET", False),
-    ],
+    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
 )
+@pytest.mark.parametrize("use_dataframe", [False, True])
 def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     """Test routing and simulation of gids to cell types when biasing multiple cell types."""
     net_model = request.getfixturevalue(fix_net_model)
@@ -2033,7 +2023,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     ):
         """Helper function to test that gid and amplitude variants route and simulate correctly."""
         for gid_input, amplitude_input in zip(gid_inputs, amplitude_inputs):
-            net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+            net, _ = net_model(use_dataframe=use_dataframe)
             net.clear_connectivity()
 
             net.add_tonic_bias(
@@ -2064,7 +2054,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     # bias correctly and, when simulated, only that GID spikes.
     # ----------------------------------------------------------------------------------
     # We will test for all styles of `gid` input that produce this same routing
-    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+    net, _ = net_model(use_dataframe=use_dataframe)
     target_gid = 35
     cell_type = "L2_pyramidal"
     # Pre-check that GID is Correct type
@@ -2090,7 +2080,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     # Test that in an empty network, adding a bias for a list of GIDs both creates the
     # bias correctly and, when simulated, only those GIDs spikes.
     # ----------------------------------------------------------------------------------
-    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+    net, _ = net_model(use_dataframe=use_dataframe)
     net.clear_connectivity()
     target_gids = [56, 67]
     cell_type = "L2_pyramidal"
@@ -2116,7 +2106,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     # Test that in an empty network, adding a bias for a list of GIDs of multiple cell
     # types creates the bias correctly and, when simulated, only those GIDs spikes.
     # ----------------------------------------------------------------------------------
-    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+    net, _ = net_model(use_dataframe=use_dataframe)
     net.clear_connectivity()
     target_gids = [56, 67, 173]
     cell_types = ["L2_pyramidal", "L5_pyramidal"]
@@ -2153,7 +2143,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     # type and ALL GIDs of another cell type creates the bias correctly and, when
     # simulated, only those GIDs spikes.
     # ----------------------------------------------------------------------------------
-    net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+    net, _ = net_model(use_dataframe=use_dataframe)
     net.clear_connectivity()
     target_gids = [56, 67]
     target_gids.extend(list(net.gid_ranges["L5_pyramidal"]))
@@ -2193,7 +2183,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
     # compatibility), amplitude by itself, and our new gid argument.
     # ----------------------------------------------------------------------------------
     for cell_type in net.cell_types.keys():
-        net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+        net, _ = net_model(use_dataframe=use_dataframe)
         kwargs_inputs = [
             {
                 "amplitude": 3,
@@ -2239,7 +2229,7 @@ def test_tonic_biases_gid_routing(fix_net_model, request, use_dataframe):
         ]
 
         for kwargs in kwargs_inputs:
-            net, _ = net_model(**({"use_dataframe": True} if use_dataframe else {}))
+            net, _ = net_model(use_dataframe=use_dataframe)
             net.clear_connectivity()
             net.add_tonic_bias(**kwargs)
             # Check that the bias is applied to all gids of that cell type
@@ -2566,19 +2556,13 @@ def test_network_models_mesh(fix_net_model, request):
 
 
 @pytest.mark.parametrize(
-    "fix_net_model,use_dataframe",
-    [
-        ("fix_net_neymotin_2020", False),
-        ("fix_net_neymotin_2020", True),
-        ("fix_net_duecker_ET", False),
-    ],
+    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
 )
+@pytest.mark.parametrize("use_dataframe", [False, True])
 def test_set_global_synaptic_gains(fix_net_model, request, use_dataframe):
     """Test synaptic gains setter"""
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model(
-        **({"use_dataframe": True} if use_dataframe else {})
-    )
+    net, net_customizations = net_model(use_dataframe=use_dataframe)
     inh_name_suffix = net_customizations["inh_name_suffix"]
     short_inh_name_suffix = net_customizations["short_inh_name_suffix"]
     nb_base = NetworkBuilder(net)
@@ -3398,20 +3382,16 @@ def test_get_global_synaptic_gains(fix_net_neymotin_2020):
 
 
 @pytest.mark.parametrize(
-    "fix_net_model,use_dataframe",
-    [
-        ("fix_net_neymotin_2020", False),
-        ("fix_net_neymotin_2020", True),
-        ("fix_net_duecker_ET", False),
-    ],
+    "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
 )
+@pytest.mark.parametrize("use_dataframe", [False, True])
 def test_add_connection_threshold_and_gain(fix_net_model, request, use_dataframe):
     """Test adding connections with custom threshold and gain parameters."""
     net_model = request.getfixturevalue(fix_net_model)
-    net, net_customizations = net_model(
-        **({"use_dataframe": True} if use_dataframe else {})
+    net, _ = net_model(use_dataframe=use_dataframe)
+    inh_name_suffix = (
+        "inhibitory" if fix_net_model == "fix_net_duecker_ET" else "basket"
     )
-    inh_name_suffix = net_customizations["inh_name_suffix"]
 
     # Add connection with custom threshold
     custom_threshold = 15.0
@@ -3438,7 +3418,10 @@ def test_add_connection_threshold_and_gain(fix_net_model, request, use_dataframe
 
     else:
         conn_idx = pick_connection_from_dataframe(
-            net, src_gids="L2_pyramidal", target_gids="L2_basket", receptor="ampa"
+            net,
+            src_gids="L2_pyramidal",
+            target_gids=f"L2_{inh_name_suffix}",
+            receptor="ampa",
         )[-1]
         drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
         assert (drive_conn["threshold"] == custom_threshold).all()
@@ -3467,7 +3450,10 @@ def test_add_connection_threshold_and_gain(fix_net_model, request, use_dataframe
 
     else:
         conn_idx = pick_connection_from_dataframe(
-            net, src_gids="L5_pyramidal", target_gids="L5_basket", receptor="ampa"
+            net,
+            src_gids="L5_pyramidal",
+            target_gids=f"L5_{inh_name_suffix}",
+            receptor="ampa",
         )[-1]
         drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
         assert (drive_conn["gain"] == custom_gain).all()
@@ -3498,7 +3484,10 @@ def test_add_connection_threshold_and_gain(fix_net_model, request, use_dataframe
 
     else:
         conn_idx = pick_connection_from_dataframe(
-            net, src_gids="L2_basket", target_gids="L2_pyramidal", receptor="gabaa"
+            net,
+            src_gids=f"L2_{inh_name_suffix}",
+            target_gids="L2_pyramidal",
+            receptor="gabaa",
         )[-1]
         drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
         assert (drive_conn["threshold"] == custom_threshold).all()
@@ -3529,7 +3518,10 @@ def test_add_connection_threshold_and_gain(fix_net_model, request, use_dataframe
 
     else:
         conn_idx = pick_connection_from_dataframe(
-            net, src_gids="L5_basket", target_gids="L5_pyramidal", receptor="gabaa"
+            net,
+            src_gids=f"L5_{inh_name_suffix}",
+            target_gids="L5_pyramidal",
+            receptor="gabaa",
         )[-1]
         drive_conn = net.connectivity_df[net.connectivity_df["conn_idx"] == conn_idx]
         assert (drive_conn["threshold"] == net.threshold).all()

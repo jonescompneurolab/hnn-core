@@ -30,6 +30,8 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 ### New Features
 
+- Enable DataFrame connectivity in `duecker_ET_model` and connectivity plots.
+
 ### Deprecations
 
 ### Upcoming Deprecations
