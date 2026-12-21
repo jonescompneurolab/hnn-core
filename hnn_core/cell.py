@@ -13,7 +13,7 @@ from neuron import h, nrn
 from .viz import plot_cell_morphology
 from .externals.mne import _validate_type, _check_option
 
-# Units for e: mV
+# Units for e: m
 # Units for gbar: S/cm^2
 
 
@@ -411,7 +411,6 @@ class Cell:
 
         # Store the tree representation of the cell
         self.cell_tree = cell_tree
-
         self._update_end_pts()  # New implementation
 
         self._compute_section_mechs()  # Set mech values of all sections
@@ -430,6 +429,8 @@ class Cell:
             [
                 "build",
                 "copy",
+                "create_synapses_original",
+                "create_synapses_using_connectivity_dataframe",
                 "define_shape",
                 "distance_section",
                 "gid",
@@ -608,13 +609,33 @@ class Cell:
                         p_mech[attr] = [seg_xs, seg_vals]
         return self.sections
 
-    def _create_synapses(self, sections, synapses):
+    def create_synapses_original(self, sections, synapses):
         """Create synapses."""
         for sec_name in sections:
             for receptor in sections[sec_name].syns:
                 syn_key = f"{sec_name}_{receptor}"
                 seg = self._nrn_sections[sec_name](0.5)
                 self._nrn_synapses[syn_key] = self.syn_create(seg, **synapses[receptor])
+
+    def create_synapses_using_connectivity_dataframe(self, target_df):
+        """Create synapses for the unique connectivity groups of this target cell.
+
+        Each group has a source type, target type, section, segment position,
+        and receptor.
+        """
+        from . import simple
+
+        for _, row in target_df.dropna(subset=["actual_section"]).iterrows():
+            src_type = row["src_type"]
+            target_type = row["target_type"]
+            sec_name = row["actual_section"]
+            receptor = row["receptor"]
+            segX = row["segX"]
+            seg = self._nrn_sections[sec_name](segX)
+            syn = self.syn_create(seg, **self.synapses[receptor])
+            syn_key = f"{src_type}_{target_type}_{sec_name}_{receptor}_{segX}"
+            simple.count += 1
+            self._nrn_synapses[syn_key] = syn
 
     def _create_sections(self, sections, cell_tree):
         """Create soma and set geometry.
@@ -672,7 +693,7 @@ class Cell:
         # https://nrn.readthedocs.io/en/latest/python/modelspec/programmatic/topology/geometry.html?highlight=pt3dadd#pt3dadd  # noqa
         h.define_shape()
 
-    def build(self, sec_name_apical=None):
+    def build(self, sec_name_apical=None, target_df=None):
         """Build cell in Neuron and insert dipole if applicable.
 
         Parameters
@@ -683,7 +704,10 @@ class Cell:
             of a pyramidal neuron.
         """
         self._create_sections(self.sections, self.cell_tree)
-        self._create_synapses(self.sections, self.synapses)
+        if target_df is None:
+            self.create_synapses_original(self.sections, self.synapses)
+        else:
+            self.create_synapses_using_connectivity_dataframe(target_df)
         self._set_biophysics(self.sections)
         if sec_name_apical in self._nrn_sections:
             self._insert_dipole(sec_name_apical)
@@ -820,7 +844,7 @@ class Cell:
                 list_syn = [
                     key
                     for key in self._nrn_synapses.keys()
-                    if key.startswith(f"{sec_name}_")
+                    if key.startswith(f"{sec_name}_") or f"{sec_name}_" in key
                 ]
                 self.isec[sec_name] = dict.fromkeys(list_syn)
 

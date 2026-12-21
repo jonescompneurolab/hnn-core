@@ -1827,6 +1827,39 @@ def plot_cell_morphology(
     return ax
 
 
+def _get_plot_connection(net, conn_idx):
+    """Read the connection group used by the connectivity plots."""
+    if not net.use_dataframe:
+        return net.connectivity[conn_idx]
+
+    rows = net.connectivity_df
+    rows = rows.loc[rows["conn_idx"] == conn_idx].dropna(subset=["actual_section"])
+    if rows.empty:
+        raise IndexError(f"No connections found for conn_idx {conn_idx}")
+
+    # Show one weight per cell pair, from the first section it connects to.
+    pairs = rows.drop_duplicates(["src_gid", "target_gid"])
+    gid_pairs = pairs.groupby("src_gid", sort=False)["target_gid"].agg(list).to_dict()
+    pair_parameters = {
+        (row.src_gid, row.target_gid): {
+            "A_weight": row.weight * row.gain,
+            "A_delay": row.delay,
+            "lamtha": row.lamtha,
+        }
+        for row in pairs.itertuples(index=False)
+    }
+
+    group = rows.iloc[0]
+    return {
+        "src_type": group["src_type"],
+        "target_type": group["target_type"],
+        "loc": group["template_loc"],
+        "receptor": group["receptor"],
+        "gid_pairs": gid_pairs,
+        "pair_parameters": pair_parameters,
+    }
+
+
 def plot_connectivity_matrix(
     net, conn_idx, ax=None, show_weight=True, colorbar=True, colormap="Greys", show=True
 ):
@@ -1866,8 +1899,9 @@ def plot_connectivity_matrix(
         _, ax = plt.subplots(1, 1)
 
     # Load objects for distance calculation
-    conn = net.connectivity[conn_idx]
-    nc_dict = conn["nc_dict"]
+    conn = _get_plot_connection(net, conn_idx)
+    nc_dict = conn.get("nc_dict")
+    pair_parameters = conn.get("pair_parameters", {})
     src_type = conn["src_type"]
     target_type = conn["target_type"]
     src_type_pos = net.pos_dict[src_type]
@@ -1887,7 +1921,10 @@ def plot_connectivity_matrix(
             # Identical calculation used in Cell.par_connect_from_src()
             if show_weight:
                 weight, _ = _get_gaussian_connection(
-                    src_pos, target_pos, nc_dict, inplane_distance=net._inplane_distance
+                    src_pos,
+                    target_pos,
+                    pair_parameters.get((src_gid, target_range[target_idx]), nc_dict),
+                    inplane_distance=net._inplane_distance,
                 )
             else:
                 weight = 1.0
@@ -2081,7 +2118,6 @@ def _update_target_plot(
     target_type_pos,
     src_range,
     target_range,
-    nc_dict,
     colormap,
     inplane_distance,
 ):
@@ -2095,6 +2131,9 @@ def _update_target_plot(
     src_idx = np.where(src_range == src_gid)[0][0]
     src_pos = src_type_pos[src_idx]
 
+    nc_dict = conn.get("nc_dict")
+    pair_parameters = conn.get("pair_parameters", {})
+
     # Aggregate positions and weight of each connected target
     weights, target_x_pos, target_y_pos = list(), list(), list()
     for target_idx in target_indeces:
@@ -2102,7 +2141,10 @@ def _update_target_plot(
         target_x_pos.append(target_pos[0])
         target_y_pos.append(target_pos[1])
         weight, _ = _get_gaussian_connection(
-            src_pos, target_pos, nc_dict, inplane_distance
+            src_pos,
+            target_pos,
+            pair_parameters.get((src_gid, target_range[target_idx]), nc_dict),
+            inplane_distance,
         )
         weights.append(weight)
 
@@ -2132,10 +2174,10 @@ def plot_cell_connectivity(
     net : Instance of Network object
         The Network object
     conn_idx : int
-        Index of connection to be visualized from net.connectivity
+        Index from `net.connectivity` or the `conn_idx` column of
+        `net.connectivity_df`.
     src_gid : int | None
-        The cell ID of the source cell. It must be an element of
-        net.connectivity[conn_idx]['gid_pairs'].keys()
+        The cell ID of a source cell in the selected connection group.
         If None, the first cell from the list of valid src_gids is selected.
     axes : instance of Axes3D
         Matplotlib 3D axis
@@ -2153,8 +2195,7 @@ def plot_cell_connectivity(
 
     Notes
     -----
-    Target cells will be determined by the connections in
-    net.connectivity[conn_idx].
+    Target cells are determined by the selected connection group.
     If the target cell is not connected to the source cell,
     it will appear as a smaller black cross.
     Source cell is plotted as a red square. Source cell will not be plotted if
@@ -2167,15 +2208,14 @@ def plot_cell_connectivity(
     _validate_type(conn_idx, int, "conn_idx", "int")
 
     # Load objects for distance calculation
-    conn = net.connectivity[conn_idx]
-    nc_dict = conn["nc_dict"]
+    conn = _get_plot_connection(net, conn_idx)
     src_type = conn["src_type"]
     target_type = conn["target_type"]
     src_type_pos = np.array(net.pos_dict[src_type])
     target_type_pos = np.array(net.pos_dict[target_type])
     src_range = np.array(net.gid_ranges[conn["src_type"]])
 
-    valid_src_gids = list(net.connectivity[conn_idx]["gid_pairs"].keys())
+    valid_src_gids = list(conn["gid_pairs"])
     src_pos_valid = src_type_pos[np.isin(src_range, valid_src_gids)]
 
     if src_gid is None:
@@ -2210,7 +2250,6 @@ def plot_cell_connectivity(
         target_type_pos,
         src_range,
         target_range,
-        nc_dict,
         colormap,
         net._inplane_distance,
     )
@@ -2248,7 +2287,6 @@ def plot_cell_connectivity(
             target_type_pos,
             src_range,
             target_range,
-            nc_dict,
             colormap,
             net._inplane_distance,
         )

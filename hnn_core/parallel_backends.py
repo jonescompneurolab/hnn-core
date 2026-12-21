@@ -366,7 +366,7 @@ def run_subprocess(
                     # child terminated early, and we already
                     # captured output left in queues
                     warn("Child process failed unexpectedly")
-                    kill_proc_name("nrniv")
+                    _kill_process_tree(proc)
                     break
 
             # This is expected to only run once: on the first while iteration, we will
@@ -412,7 +412,7 @@ def run_subprocess(
                         "Timeout exceeded while waiting for child process output"
                         ". Terminating..."
                     )
-                    kill_proc_name("nrniv")
+                    _kill_process_tree(proc)
                     break
 
             # This is the successful exit condition.
@@ -673,6 +673,18 @@ def _kill_procs(procs):
     _, alive = wait_procs(procs, timeout=6)
 
     return alive
+
+
+def _kill_process_tree(proc):
+    """Terminate only the launcher and its descendants for this simulation."""
+    from psutil import Process, NoSuchProcess
+
+    try:
+        parent = Process(proc.pid)
+        children = parent.children(recursive=True)
+    except NoSuchProcess:
+        return
+    _kill_procs(children + [parent])
 
 
 def _get_procs_running(proc_name):
@@ -1230,9 +1242,8 @@ class MPIBackend(object):
 
         _BACKEND = self._old_backend
 
-        # always kill nrniv processes for good measure
-        if self.n_procs > 1:
-            kill_proc_name("nrniv")
+        if self.proc is not None and self.proc.poll() is None:
+            _kill_process_tree(self.proc)
 
     def simulate(
         self, net, tstop, dt, n_trials, postproc=False, baseline_correction=True
@@ -1333,7 +1344,7 @@ class MPIBackend(object):
             warn("No currently running process to terminate")
 
         if proc is not None:
-            proc.terminate()
+            _kill_process_tree(proc)
             try:
                 proc.wait(10)  # wait maximum of 10s
             except TimeoutExpired:

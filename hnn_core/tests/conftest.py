@@ -134,6 +134,8 @@ def fix_net_duecker_ET():
     electrode_array : dict | None, default=None
         Mapping of electrode array names to their lists of positions, each passed
         to ``net.add_electrode_array``.
+    use_dataframe : bool, default=False
+        Passed to ``duecker_ET_model`` to enable DataFrame connectivity.
 
     Returns
     -------
@@ -166,6 +168,7 @@ def fix_net_duecker_ET():
         mesh_shape=None,
         reduced=False,
         electrode_array=None,
+        use_dataframe=False,
     ):
         if reduced and mesh_shape:
             raise ValueError(
@@ -191,7 +194,11 @@ def fix_net_duecker_ET():
             else:
                 mesh_shape = (10, 10)
 
-        net = duecker_ET_model(mesh_shape=mesh_shape, add_erp_drives=add_erp_drives)
+        net = duecker_ET_model(
+            mesh_shape=mesh_shape,
+            add_erp_drives=add_erp_drives,
+            use_dataframe=use_dataframe,
+        )
 
         if reduced and add_erp_drives:
             # Shorten when the drives start, since we usually use a shorter simulation
@@ -286,6 +293,7 @@ def fix_net_neymotin_2020():
         reduced=False,
         electrode_array=None,
         featureful_reduced_network=False,
+        use_dataframe=False,
     ):
         if featureful_reduced_network and (
             add_erp_drives
@@ -332,6 +340,7 @@ def fix_net_neymotin_2020():
             net = neymotin_2020_model(
                 add_erp_drives=add_erp_drives,
                 mesh_shape=mesh_shape,
+                use_dataframe=use_dataframe,
             )
             if reduced and add_erp_drives:
                 # Shorten when the drives start, since we usually use a shorter
@@ -353,6 +362,7 @@ def fix_net_neymotin_2020():
                 add_erp_drives=True,
                 legacy_mode=False,
                 mesh_shape=(3, 3),
+                use_dataframe=use_dataframe,
             )
             # Adding bias
             tonic_bias = {
