@@ -30,11 +30,12 @@ cover
 .idea/
 .vscode/
 
-# AI and LLMs
+# AI and LLMs: shared agent config (AGENTS.md, CLAUDE.md, .github/instructions/) is
+# committed; only personal, local-only config is ignored. See "AI-assisted
+# development" in doc/contributing.md.
 .claude/
 .codex/
-AGENTS.md
-CLAUDE.md
+CLAUDE.local.md
 GEMINI.md
 
 # Downloaded or created during testing
