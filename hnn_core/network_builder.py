@@ -137,10 +137,8 @@ def _simulate_single_trial(net, tstop, dt, trial_idx):
         dpl_data = np.array([])
 
     rec_arr_py = dict()
-    rec_times_py = dict()
     for arr_name, nrn_arr in neuron_net._nrn_rec_arrays.items():
         rec_arr_py.update({arr_name: nrn_arr._get_nrn_voltages()})
-        rec_times_py.update({arr_name: nrn_arr._get_nrn_times()})
 
     data = {
         "dpl_data": dpl_data,
@@ -151,7 +149,6 @@ def _simulate_single_trial(net, tstop, dt, trial_idx):
         "isec": isec_py,
         "ca": ca_py,
         "rec_data": rec_arr_py,
-        "rec_times": rec_times_py,
         "times": times.to_python(),
     }
 

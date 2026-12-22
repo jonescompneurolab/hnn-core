@@ -670,7 +670,6 @@ class _ExtracellularArrayBuilder(object):
         self._nrn_imem_ptrvec = None
         self._nrn_imem_vec = None
         self._nrn_r_transfer = None
-        self._nrn_times = None
         self._nrn_voltages = None
         self._recording_callback = None
 
@@ -679,8 +678,8 @@ class _ExtracellularArrayBuilder(object):
 
         The handler is set up to maintain a vector of membrane currents at at
         every inner segment of every section of every cell on each CVODE
-        integration step. In addition, it records a time vector of sample
-        times.
+        integration step. The sample times are the same for all arrays and are
+        recorded once per simulation (see `_simulate_single_trial`).
 
         Parameters
         ----------
@@ -739,9 +738,6 @@ class _ExtracellularArrayBuilder(object):
                 # for testing, make a matrix of ones
                 self._nrn_r_transfer.setrow(row, h.Vector(n_total_segments, 1.0))
 
-        # record time for each array
-        self._nrn_times = h.Vector().record(h._ref_t)
-
         # contributions of all segments on this rank to total calculated
         # potential at electrode (_PC.allreduce called in _simulate_dipole)
         # NB voltages of all contacts are initialised to 0 mV, i.e., the
@@ -798,12 +794,5 @@ class _ExtracellularArrayBuilder(object):
 
             # then unpack into 2D python list and return
             return [extmat.getrow(ii).to_python() for ii in range(extmat.nrow())]
-        else:
-            raise RuntimeError("Simulation not yet run!")
-
-    def _get_nrn_times(self):
-        """The sampling time points."""
-        if self._nrn_times.size() > 0:
-            return self._nrn_times.to_python()
         else:
             raise RuntimeError("Simulation not yet run!")
