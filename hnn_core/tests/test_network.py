@@ -3096,6 +3096,58 @@ def test_get_global_synaptic_gains(fix_net_neymotin_2020):
     assert net.get_global_synaptic_gains() == new_gains
 
 
+def test_connection_gid_types():
+    """Test that gids can have any type, and are always stored with the same type."""
+    net = jones_2009_model()
+    kwargs = dict(
+        loc="proximal", receptor="ampa", weight=5e-4, delay=1.0, lamtha=1e9, conn_seed=0
+    )
+    gids = list(net.gid_ranges["L2_pyramidal"])[:3]
+    gids_range = range(gids[0], gids[-1] + 1)
+
+    # all-to-all connections
+    for probability in (1.0, 0.5):
+        conns = list()
+        for these_gids in (gids, gids_range, set(gids)):
+            net.add_connection(
+                these_gids, these_gids, probability=probability, **kwargs
+            )
+            conns.append(net.connectivity[-1])
+        for conn in conns:
+            assert isinstance(conn["src_gids"], set)
+            assert isinstance(conn["target_gids"], set)
+            assert all(isinstance(val, list) for val in conn["gid_pairs"].values())
+            assert conn == conns[0]
+
+    # one group of targets for each source
+    nested = [[gids[0], gids[1]], [gids[1], gids[2]], [gids[0], gids[1]]]
+    expected = dict(zip(gids, nested))
+    for this_type in (list, set, lambda x: range(x[0], x[-1] + 1)):
+        net.add_connection(gids, [this_type(targets) for targets in nested], **kwargs)
+        assert net.connectivity[-1]["gid_pairs"] == expected
+        assert net.connectivity[-1]["target_gids"] == set(gids)
+
+    # changing the list that was passed does not change the network
+    targets = list(gids)
+    net.add_connection(gids, targets, **kwargs)
+    targets.clear()
+    assert all(val == gids for val in net.connectivity[-1]["gid_pairs"].values())
+
+    # searching gives the same result with all types
+    picks = pick_connection(net, src_gids=gids, target_gids=gids)
+    assert len(picks) > 0
+    for these_gids in (gids_range, set(gids)):
+        assert pick_connection(net, these_gids, these_gids) == picks
+
+    with pytest.raises(AssertionError, match="not in net.gid_ranges"):
+        net.add_connection({-1}, gids, **kwargs)
+    for bad_gids in ({35.0}, None):
+        with pytest.raises(TypeError, match="must be an instance of"):
+            net.add_connection(gids, bad_gids, **kwargs)
+        with pytest.raises(TypeError, match="must be an instance of"):
+            net.add_connection(bad_gids, gids, **kwargs)
+
+
 @pytest.mark.parametrize(
     "fix_net_model", ["fix_net_neymotin_2020", "fix_net_duecker_ET"]
 )

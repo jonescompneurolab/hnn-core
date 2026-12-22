@@ -7,9 +7,15 @@ from .externals.mne import _validate_type, _check_option
 
 
 def _check_gids(gids, gid_ranges, valid_cells, arg_name, same_type=True):
-    """Format different gid specifications into list of gids"""
+    """Format different gid specifications into list of gids
+
+    The gids of a set are sorted, all others keep their order.
+    """
     _validate_type(
-        gids, (int, list, range, str, None), arg_name, "int list, range, str, or None"
+        gids,
+        (int, list, range, set, str, None),
+        arg_name,
+        "int list, range, set, str, or None",
     )
 
     # Convert gids to list
@@ -23,6 +29,8 @@ def _check_gids(gids, gid_ranges, valid_cells, arg_name, same_type=True):
 
     if all(isinstance(gid, str) for gid in gids):
         gids = [gid for cell_type in gids for gid in gid_ranges[cell_type]]
+
+    gids = sorted(gids) if isinstance(gids, set) else list(gids)
 
     cell_type = _gid_to_type(gids[0], gid_ranges)
     for gid in gids:
