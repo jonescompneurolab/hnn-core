@@ -307,7 +307,13 @@ def test_rec_array_calculation(fix_net_model, request):
 
     # make sure no sinister segfaults are triggered when running mult. trials
     n_trials = 5  # NB 5 trials!
-    _ = simulate_dipole(net, tstop=5, n_trials=n_trials)
+    dpls = simulate_dipole(net, tstop=5, n_trials=n_trials)
+
+    # all outputs of a simulation have the same sample times
+    for arr in net.rec_arrays.values():
+        assert_array_equal(arr.times, dpls[0].times)
+        assert_array_equal(arr.times, net.cell_response.times)
+        assert arr.voltages.shape[-1] == len(arr.times)
 
     # simulate_dipole is run twice above, first 1 then 5 trials.
     # Make sure that previous results are discarded on each run
