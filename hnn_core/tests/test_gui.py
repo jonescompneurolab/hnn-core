@@ -811,7 +811,54 @@ def test_gui_add_figure(setup_reduced_gui):
         axes_config_tabs.get_title(idx) for idx in range(len(axes_config_tabs.children))
     ]
     correct_remaining_titles = [_idx2figname(idx) for idx in (1, 3, 4)]
-    assert remaining_titles1 == remaining_titles2 == correct_remaining_titles
+    assert remaining_titles2 == correct_remaining_titles
+    # the output tabs also show what is plotted
+    assert [title.split(":")[0] for title in remaining_titles1] == remaining_titles2
+    plt.close("all")
+
+
+def test_gui_figure_tab_titles(setup_reduced_gui):
+    """Test that the titles of the output tabs show the plot types."""
+    gui = setup_reduced_gui
+    fig_tabs = gui.viz_manager.figs_tabs
+    axes_config_tabs = gui.viz_manager.axes_config_tabs
+
+    # the default figure has two different plot types
+    gui.run_button.click()
+    assert fig_tabs.get_title(0) == "Figure 1: input histogram +1"
+
+    # a blank figure has no description until something is plotted on it
+    gui._simulate_viz_action("switch_fig_template", "[Blank] 2row x 1col (1:1)")
+    gui._simulate_viz_action("add_fig")
+    assert fig_tabs.get_title(1) == "Figure 2"
+
+    def edit_axis(ax_name, plot_type, operation):
+        gui._simulate_viz_action(
+            "edit_axis", "Figure 2", ax_name, "default", plot_type, {}, operation
+        )
+
+    edit_axis("ax0", "current dipole", "plot")
+    assert fig_tabs.get_title(1) == "Figure 2: current dipole"
+
+    # the same plot type on another axis is not counted twice
+    edit_axis("ax1", "current dipole", "plot")
+    assert fig_tabs.get_title(1) == "Figure 2: current dipole"
+
+    edit_axis("ax1", "current dipole", "clear")
+    edit_axis("ax1", "PSD", "plot")
+    assert fig_tabs.get_title(1) == "Figure 2: current dipole +1"
+
+    # the remaining tab keeps its description when another figure is deleted
+    gui._simulate_viz_action("delete_figure", "Figure 1")
+    assert fig_tabs.titles == ("Figure 2: current dipole +1",)
+
+    edit_axis("ax0", "current dipole", "clear")
+    assert fig_tabs.get_title(0) == "Figure 2: PSD"
+    edit_axis("ax1", "PSD", "clear")
+    assert fig_tabs.get_title(0) == "Figure 2"
+
+    # the titles used to look up figures do not change
+    assert axes_config_tabs.titles == ("Figure 2",)
     plt.close("all")
 
 
