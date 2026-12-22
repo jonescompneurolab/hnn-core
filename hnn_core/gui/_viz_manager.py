@@ -235,7 +235,43 @@ def _idx2figname(idx):
 
 
 def _figname2idx(fname):
-    return int(fname.split(" ")[-1])
+    # Titles in `figs_tabs` can have a description after the index, e.g.
+    # "Figure 1: current dipole"
+    return int(fname.split(":")[0].split(" ")[-1])
+
+
+def _get_fig_tab_idx(figs_tabs, fig_idx):
+    """Get the position of a figure's tab in the figure output tabs."""
+    return [_figname2idx(title) for title in figs_tabs.titles].index(fig_idx)
+
+
+def _update_fig_tab_title(widgets, fig_idx):
+    """Show the plot types of a figure in the title of its output tab.
+
+    Only the output tabs (right side of the GUI) are described. The titles of
+    `axes_config_tabs` stay "Figure <idx>", since they are used to look up figures.
+    """
+    axes_config_tabs = widgets["axes_config_tabs"]
+    tab_idx = axes_config_tabs.titles.index(_idx2figname(fig_idx))
+    ax_controls = axes_config_tabs.children[tab_idx].children[1].children
+
+    # The first child of the axis controls is the plot type dropdown, and the last is
+    # the list of existing plots. The plot type can not be changed while plots exist.
+    plot_types = [
+        ax_control.children[0].value
+        for ax_control in ax_controls
+        if len(ax_control.children[-1].children) > 0
+    ]
+    plot_types = list(dict.fromkeys(plot_types))
+
+    title = _idx2figname(fig_idx)
+    if plot_types:
+        title += f": {plot_types[0]}"
+    if len(plot_types) > 1:
+        title += f" +{len(plot_types) - 1}"
+
+    figs_tabs = widgets["figs_tabs"]
+    figs_tabs.set_title(_get_fig_tab_idx(figs_tabs, fig_idx), title)
 
 
 def _update_ax(fig, ax, data, data_name, plot_type, plot_config):
@@ -496,8 +532,7 @@ def _update_ax(fig, ax, data, data_name, plot_type, plot_config):
 def _static_rerender(widgets, fig, fig_idx):
     logger.debug("_static_re_render is called")
     figs_tabs = widgets["figs_tabs"]
-    titles = figs_tabs.titles
-    fig_tab_idx = titles.index(_idx2figname(fig_idx))
+    fig_tab_idx = _get_fig_tab_idx(figs_tabs, fig_idx)
     fig_output = widgets["figs_tabs"].children[fig_tab_idx]
     fig_output.clear_output()
     with fig_output:
@@ -743,6 +778,7 @@ def _plot_on_axes(
             description=f"{name_of_data_to_plot}: {plot_type}",
         ).add_class("hide-label"),
     )
+    _update_fig_tab_title(widgets, fig_idx)
     if data["use_ipympl"] is False:
         _static_rerender(widgets, fig, fig_idx)
     else:
@@ -781,6 +817,7 @@ def _clear_axis(
     widgets_plot_type.disabled = False
     add_plot_button.disabled = False
     existing_plots.children = ()
+    _update_fig_tab_title(widgets, fig_idx)
     if data["use_ipympl"] is False:
         _static_rerender(widgets, fig, fig_idx)
     else:
@@ -1053,7 +1090,7 @@ def _close_figure(b, widgets, data, fig_idx):
         tab_children = list(tab.children)
         titles = list(tab.titles)
         # Get the index based on the title
-        tab_idx = titles.index(_idx2figname(fig_idx))
+        tab_idx = _get_fig_tab_idx(tab, fig_idx)
         # Remove the child and title specified
         print(f"Del fig_idx={fig_idx}, fig_idx={fig_idx}")
         tab_children.pop(tab_idx)

@@ -41,6 +41,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 ### People who contributed to this release:
 
 - [Sahil Kumar][]
+- [Rithik Samanthula][]
 - [Austin E. Soplata][]
 
 ### Changelog
@@ -52,6 +53,9 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   request review checklist in `.github/instructions/code-review.instructions.md`), and
   document how developers can add their own local-only AI configuration, by
   [Austin E. Soplata][] in {gh}`1438`.
+
+- Show the plot types of each figure in the titles of the GUI figure tabs,
+  by [Rithik Samanthula][] in {gh}`1448`.
 
 ## 1.0.0 Release Notes
 
@@ -1912,3 +1916,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
 [Sahil Kumar]: https://github.com/sahil07-rg
+[Rithik Samanthula]: https://github.com/rithiksam
