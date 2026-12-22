@@ -815,6 +815,30 @@ def test_gui_add_figure(setup_reduced_gui):
     plt.close("all")
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_gui_blocks_input_during_simulation(setup_reduced_gui, monkeypatch, fails):
+    """Test that clicks are blocked while a simulation runs, and only then."""
+    gui = setup_reduced_gui
+    blocked_during_run = []
+
+    def _mock_simulate_dipole(*args, **kwargs):
+        blocked_during_run.append("input-blocked" in gui.app_layout._dom_classes)
+        if fails:
+            raise RuntimeError("simulation failed")
+        return simulate_dipole(*args, **kwargs)
+
+    monkeypatch.setattr("hnn_core.gui.gui.simulate_dipole", _mock_simulate_dipole)
+
+    assert "input-blocked" not in gui.app_layout._dom_classes
+    gui.run_button.click()
+    assert blocked_during_run == [True]
+    # input must also be possible again after a failed simulation
+    assert "input-blocked" not in gui.app_layout._dom_classes
+    status = "simulation_failed" if fails else "finished"
+    assert gui._simulation_status_bar.value == gui._simulation_status_contents[status]
+    plt.close("all")
+
+
 def test_gui_spectrogram_trial_averaging(setup_reduced_gui):
     """Test whether the spectrogram plot data is consistent across simulations on various trials"""
     gui = setup_reduced_gui

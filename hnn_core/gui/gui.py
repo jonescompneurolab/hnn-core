@@ -16,7 +16,7 @@ import urllib.request
 import zipfile
 from copy import deepcopy
 from datetime import datetime
-from functools import partial
+from functools import partial, wraps
 from pathlib import Path
 
 import numpy as np
@@ -1314,6 +1314,7 @@ class HNNGUI:
                 # Reset the load file widget
                 change["owner"].value = []
 
+        @self._block_input
         def _run_button_clicked_cb(b):
             return run_button_clicked(
                 self.widget_simulation_name,
@@ -1341,6 +1342,7 @@ class HNNGUI:
                 self.global_gain_widgets,
             )
 
+        @self._block_input
         def _run_opt_button_clicked_cb(b):
             result = run_opt_button_clicked(
                 self.widget_simulation_name,
@@ -2057,6 +2059,24 @@ class HNNGUI:
             return
         else:
             return self.app_layout
+
+    def _block_input(self, callback):
+        """Wrap a long-running callback so that the GUI ignores clicks meanwhile.
+
+        The kernel can not respond while a simulation is running, but the browser keeps
+        sending it events, which are all executed once the simulation has ended. The CSS
+        class makes the browser drop mouse input instead (see 'gui_styles.css').
+        """
+
+        @wraps(callback)
+        def _wrapper(*args, **kwargs):
+            self.app_layout.add_class("input-blocked")
+            try:
+                return callback(*args, **kwargs)
+            finally:
+                self.app_layout.remove_class("input-blocked")
+
+        return _wrapper
 
     def show(self):
         display(self.app_layout)

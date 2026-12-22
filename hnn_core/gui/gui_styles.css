@@ -979,3 +979,15 @@ Retrieved 2026-04-08, License - CC BY-SA 4.0
 .sim-status-box.status-warning{ 
     background: var(--statusbar-running); color: black; font-weight: bold; 
 }
+
+/*
+Set on the outer-most container while a simulation or optimization is running, see
+`HNNGUI._block_input`. The cursor is set on the container because elements without pointer
+events do not show their own cursor.
+*/
+.hnn-gui.input-blocked {
+    cursor: wait;
+}
+.hnn-gui.input-blocked * {
+    pointer-events: none;
+}
