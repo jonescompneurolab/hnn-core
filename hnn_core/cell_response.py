@@ -717,7 +717,7 @@ class CellResponse(object):
             Index of trials to be plotted. If None, all trials plotted.
         ax : instance of matplotlib axis | None
             An axis object from matplotlib. If None, a new figure is created.
-        spike_types: string | list | dictionary | None
+        spike_types : str | list | dict | None
             String input of a valid spike type is plotted individually.
 
             | Ex: ``'poisson'``, ``'evdist'``, ``'evprox'``, ...
@@ -749,6 +749,13 @@ class CellResponse(object):
             | Ex: ``{'evdist': 'g', 'evprox': 'r'}``, ``{'Tonic': 'b'}``
 
             If None, default color cycle used.
+        invert_spike_types : str | list of str | None
+            Spike types to be plotted on a second, inverted y-axis, so that their
+            histograms point down.
+
+            | Ex: ``'evdist'``, ``['evdist', 'evprox']``
+
+            If None, all input spike types are plotted on the same y-axis.
         show : bool
             If True, show the figure.
         **kwargs_hist : dict

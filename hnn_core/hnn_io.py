@@ -374,10 +374,12 @@ def network_to_dict(net, write_output=False):
     net : Network
         hnn-core Network object
     write_output : bool
-        Includes simulation-associated data.
+        Includes simulation-associated data. Default: False
+
     Returns
     -------
-    dict
+    net_data : dict
+        Dictionary containing the parameters (and outputs) of the Network.
     """
 
     # cell_types serialization, support both old and new formats
@@ -509,8 +511,10 @@ def dict_to_network(net_data, read_drives=True, read_external_biases=True):
     read_external_biases : bool, optional
         Read-in external biases to Network object. Default is True.
 
-    Returns : Network
+    Returns
     -------
+    net : Network
+        hnn-core Network object
     """
 
     # Importing Network.
@@ -577,13 +581,14 @@ def read_network_configuration(fname, read_drives=True, read_external_biases=Tru
     fname : str or Path
         Path to configuration file
     read_drives : bool
-        Read-in drives to Network object
-    read_external_biases
-        Read-in external biases to Network object
+        Read-in drives to Network object. Default: True
+    read_external_biases : bool
+        Read-in external biases to Network object. Default: True
 
-    Returns : Network
+    Returns
     -------
-
+    net : Network
+        hnn-core Network object
     """
     # Importing Network.
     # Cannot do this globally due to circular import.

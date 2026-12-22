@@ -1441,12 +1441,7 @@ class Network:
         probability : float or dict
             Connection probability between source and target cells. Default: 1.0 (all-to-all).
         conn_seed : int
-            Optional seed for random number generator for connectivity (default: None).
-        cell_specific : bool
-            If True, enables cell-specific connectivity (e.g., for 1-to-1 mapping). Default: False.
-        n_drive_cells : str or int
-            Number of drive cells. Use 'n_cells' for 1-to-1 mapping with target cell types,
-            or an integer for a fixed number. Default: None (inferred from spike_data).
+            Seed for random number generator for connectivity. Default: 3.
         """
         if not self._legacy_mode:
             warnings.warn(
@@ -2394,7 +2389,19 @@ class Network:
                     ]
 
     def gid_to_type(self, gid):
-        """Reverse lookup of gid to type."""
+        """Reverse lookup of gid to type.
+
+        Parameters
+        ----------
+        gid : int
+            The gid of a cell or of an artificial drive cell.
+
+        Returns
+        -------
+        gid_type : str | None
+            Name of the cell type or drive that the gid belongs to. None if the gid is
+            not in ``Network.gid_ranges``.
+        """
         return _gid_to_type(gid, self.gid_ranges)
 
     def add_connection(
@@ -2816,8 +2823,18 @@ class Network:
         write_network_configuration(self, fname, overwrite)
 
     def filter_cell_types(self, **metadata_filters):
-        """
-        Filter cell types based on cell_metadata criteria
+        """Filter cell types based on cell_metadata criteria.
+
+        Parameters
+        ----------
+        **metadata_filters : dict
+            Names and values that the ``cell_metadata`` of a cell type must have. A cell
+            type is only selected if it matches all of them.
+
+        Returns
+        -------
+        filtered_types : list of str
+            Names of the matching cell types.
         """
         filtered_types = []
         for cell_type_name, cell_type_data in self.cell_types.items():
