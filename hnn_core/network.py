@@ -20,7 +20,6 @@ from .drives import _drive_cell_event_times
 from .drives import _get_target_properties, _add_drives_from_params
 from .drives import _check_drive_parameter_values, _check_poisson_rates
 from .cells_default import pyramidal, basket
-from .params import _long_name
 from .viz import plot_cells
 from .externals.mne import _validate_type, _check_option
 from .extracellular import ExtracellularArray
@@ -204,12 +203,12 @@ def pick_connection(net, src_gids=None, target_gids=None, loc=None, receptor=Non
     ----------
     net : Instance of Network object
         The Network object
-    src_gids : str | int | range | list of int | None
+    src_gids : str | int | range | set of int | list of int | None
         Identifier for source cells. Passing str arguments
         ('L2_pyramidal', 'L2_basket', 'L5_pyramidal', 'L5_basket') is
         equivalent to passing a list of gids for the relevant cell type.
         source - target connections are made in an all-to-all pattern.
-    target_gids : str | int | range | list of int | None
+    target_gids : str | int | range | set of int | list of int | None
         Identifier for targets of source cells. Passing str arguments
         ('L2_pyramidal', 'L2_basket', 'L5_pyramidal', 'L5_basket') is
         equivalent to passing a list of gids for the relevant cell type.
@@ -2416,16 +2415,18 @@ class Network:
 
         Parameters
         ----------
-        src_gids : str | int | range | list of int
+        src_gids : str | int | range | set of int | list of int
             Identifier for source cells. Passing str arguments ('evdist1',
             'L2_pyramidal', 'L2_basket', 'L5_pyramidal', 'L5_basket', etc.) is
             equivalent to passing a list of gids for the relevant cell type.
             source - target connections are made in an all-to-all pattern.
-        target_gids : str | int | range | list of int
+        target_gids : str | int | range | set of int | list of int | list of list
             Identifier for targets of source cells. Passing str arguments
             ('L2_pyramidal', 'L2_basket', 'L5_pyramidal', 'L5_basket') is
             equivalent to passing a list of gids for the relevant cell type.
-            source - target connections are made in an all-to-all pattern.
+            source - target connections are made in an all-to-all pattern, unless
+            a list with one list (or range, or set) of targets for each source is
+            passed.
         loc : str
             Target location of synapses. Must be an element of
             `Cell.sect_loc` such as 'proximal' or 'distal', which defines a
@@ -2461,18 +2462,20 @@ class Network:
         Connections are stored in ``net.connectivity[idx]['gid_pairs']``, a
         dictionary indexed by src gids with the format:
         {src_gid: [target_gids, ...], ...} where each src_gid indexes a list of
-        all its targets.
+        all its targets. ``src_gids`` and ``target_gids`` are always stored as sets,
+        regardless of the type that was passed.
         """
         conn = _Connectivity()
         # Threshold's value is validated later below with the rest of nc_dict
         if threshold is None:
             threshold = self.threshold
-        _validate_type(
-            target_gids,
-            (int, list, range, str),
-            "target_gids",
-            "int list, range or str",
-        )
+        for gids, arg_name in ((src_gids, "src_gids"), (target_gids, "target_gids")):
+            _validate_type(
+                gids,
+                (int, list, range, set, str),
+                arg_name,
+                "int list, range, set or str",
+            )
         _validate_type(allow_autapses, bool, "target_gids", "bool")
         valid_source_cells = list(self.gid_ranges.keys())
 
@@ -2483,20 +2486,25 @@ class Network:
 
         # Convert target_gids to list of list, one element for each src_gid
         valid_target_cells = list(self.cell_types.keys())
-        if isinstance(target_gids, int):
-            target_gids = [[target_gids] for _ in range(len(src_gids))]
-        elif isinstance(target_gids, str):
-            _check_option("target_gids", target_gids, valid_target_cells)
-            target_gids = [
-                list(self.gid_ranges[_long_name(target_gids)])
-                for _ in range(len(src_gids))
-            ]
-        elif isinstance(target_gids, range):
-            target_gids = [list(target_gids) for _ in range(len(src_gids))]
-        elif isinstance(target_gids, list) and all(
+        if isinstance(target_gids, list) and not all(
             isinstance(t_gid, int) for t_gid in target_gids
         ):
-            target_gids = [target_gids for _ in range(len(src_gids))]
+            # One group of targets for each src_gid
+            target_gids = [
+                _check_gids(gids, self.gid_ranges, valid_target_cells, "target_gids")
+                if isinstance(gids, (range, set))
+                else gids
+                for gids in target_gids
+            ]
+        else:
+            target_gids = _check_gids(
+                target_gids,
+                self.gid_ranges,
+                valid_target_cells,
+                "target_gids",
+                same_type=False,
+            )
+            target_gids = [list(target_gids) for _ in range(len(src_gids))]
 
         # Validate each target list - src pairs.
         # set() used to avoid redundant checks.
