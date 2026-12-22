@@ -527,7 +527,7 @@ def optimize_evoked(
         simulated dipole waveform in each optimization step.
     dt : float
         The integration time step (ms) of h.CVode during simulation.
-    which_drives: 'all' or list
+    which_drives : 'all' or list
         Evoked drives to optimize. If 'all', will optimize all evoked drives.
         If a subset list of evoked drives, will optimize only the evoked drives in the list.
     return_rmse : bool
