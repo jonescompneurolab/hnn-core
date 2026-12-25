@@ -126,6 +126,49 @@ def test_run_single_sim(batch_simulate_instance):
     assert isinstance(result["net"], type(batch_simulate_instance.net))
 
 
+def test_run_without_save_dpl(tmp_path):
+    """Test that simulations still run when save_dpl=False."""
+
+    def set_params(net, param_values):
+        net.add_evoked_drive(
+            "evprox",
+            mu=10.0,
+            sigma=2.0,
+            numspikes=1,
+            location="proximal",
+            weights_ampa={
+                "L2_pyramidal": param_values["weight_pyr"],
+                "L5_pyramidal": param_values["weight_pyr"],
+            },
+            synaptic_delays=0.1,
+        )
+
+    net = neymotin_2020_model(mesh_shape=(3, 3))
+    batch_sim = BatchSimulate(
+        net=net,
+        set_params=set_params,
+        tstop=25,
+        n_trials=1,
+        save_folder=tmp_path,
+        save_outputs=True,
+        save_dpl=False,
+        save_spiking=True,
+        save_voltages=True,
+        record_vsec="soma",
+    )
+    out = batch_sim.run({"weight_pyr": [0.05]}, n_jobs=1, verbose=False)
+    sim_res = out["simulated_data"][0][0]
+    assert "dpl" not in sim_res
+    assert len(sim_res["net"].cell_response.times) > 0
+    assert len(sim_res["spiking"]["spike_times"]) == 1
+    assert len(sim_res["voltages"]) == 1
+
+    loaded = batch_sim.load_results(tmp_path / "sim_run_0-1.npz")
+    assert "dpl" not in loaded
+    assert "spiking" in loaded
+    assert "voltages" in loaded
+
+
 def test_simulate_batch(batch_simulate_instance, param_grid):
     """Test simulating a batch of parameter sets."""
     param_combinations = batch_simulate_instance._generate_param_combinations(
