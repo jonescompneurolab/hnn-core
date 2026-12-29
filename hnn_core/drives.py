@@ -20,10 +20,38 @@ def _get_target_properties(
     cell_types,
     probability=1.0,
 ):
-    """Retrieve drive properties associated with each target cell type
+    """Group synaptic weights, delays, and probabilities by target cell type.
 
-    Note that target cell types of a drive are inferred from the synaptic
-    weight and delay parameters keys defined by the user.
+    Parameters
+    ----------
+    weights_ampa : dict or None
+        AMPA weights in uS, keyed by cell type. A cell type is a target
+        if it appears in either weight dictionary.
+    weights_nmda : dict or None
+        NMDA weights in uS, keyed by cell type.
+    synaptic_delays : float or dict
+        Synaptic delay in ms at the column origin. A float applies to all
+        targets. A dictionary must have exactly one entry per target and
+        no other keys.
+    location : str
+        Synaptic location. Distal drives cannot target layer 5 basket cells.
+    cell_types : dict
+        Network cell types whose metadata identify layer 5 basket cells.
+    probability : float or dict, default=1.0
+        Connection probability shared by all targets or specified for
+        exactly the same target cell types as the delays.
+
+    Returns
+    -------
+    target_populations : set of str
+        Cell types present in at least one weight dictionary.
+    weights_by_type : dict
+        Receptor weights for each target, keyed first by cell type and
+        then by receptor name.
+    delays_by_type : dict
+        Synaptic delay in ms for each target cell type.
+    probability_by_type : dict
+        Connection probability for each target cell type.
     """
 
     # allow passing weights as None, but make iterable here
@@ -102,6 +130,26 @@ def _get_target_properties(
 
 
 def _check_drive_parameter_values(drive_type, **kwargs):
+    """Check timing and spike parameters for an external drive.
+
+    Parameters
+    ----------
+    drive_type : str
+        Name of the drive type used in error messages.
+    **kwargs : dict
+        Drive parameters to check. Start and stop times (``tstart`` and
+        ``tstop``, in ms) and the standard deviation (``sigma``, in ms) must
+        be nonnegative. A stop time of None leaves the end time unspecified.
+        The spike count (``numspikes``) must be positive.
+
+    Raises
+    ------
+    ValueError
+        If a value violates these bounds, the drive stops before it starts,
+        or the interval from the first to the last spike in a burst exceeds
+        the burst period. The burst check requires ``numspikes``, ``spike_isi``
+        (ms), and ``burst_rate`` (Hz).
+    """
     if "tstop" in kwargs:
         if kwargs["tstop"] is not None:
             if kwargs["tstop"] < 0.0:
@@ -132,6 +180,26 @@ def _check_drive_parameter_values(drive_type, **kwargs):
 
 
 def _check_poisson_rates(rate_constant, target_populations, all_cell_types):
+    """Check that each target population has a positive Poisson rate.
+
+    Parameters
+    ----------
+    rate_constant : float | dict
+        Firing rate in Hz shared by all targets, or a mapping from cell
+        type names to firing rates in Hz.
+    target_populations : set of str
+        Cell types targeted by the drive. Each must have an entry if
+        ``rate_constant`` is a dictionary.
+    all_cell_types : iterable of str
+        Cell type names in the network, including populations that the
+        drive does not target.
+
+    Raises
+    ------
+    ValueError
+        If a rate is nonpositive, a target is missing from the dictionary,
+        or a key names an unknown cell type.
+    """
     if isinstance(rate_constant, dict):
         constants_provided = set(rate_constant.keys())
         if not target_populations.issubset(constants_provided):
@@ -154,6 +222,15 @@ def _check_poisson_rates(rate_constant, target_populations, all_cell_types):
 
 
 def _add_drives_from_params(net):
+    """Add external drives and tonic biases from legacy network parameters.
+
+    Parameters
+    ----------
+    net : Network
+        Network to update in place using ``net._params``. Each drive's event
+        seed is offset by its first cell's global ID to match HNN-GUI
+        seeding.
+    """
     drive_specs = _extract_drive_specs_from_hnn_params(
         net._params, list(net.cell_types.keys()), net._legacy_mode
     )
