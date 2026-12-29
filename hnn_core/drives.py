@@ -25,21 +25,21 @@ def _get_target_properties(
     Parameters
     ----------
     weights_ampa : dict or None
-        AMPA weights in uS, keyed by cell type. A cell type is a target
-        if it appears in either weight dictionary.
+        Synaptic weights (in uS) of AMPA receptors, keyed by cell type.
     weights_nmda : dict or None
-        NMDA weights in uS, keyed by cell type.
-    synaptic_delays : float or dict
-        Synaptic delay in ms at the column origin. A float applies to all
-        targets. A dictionary must have exactly one entry per target and
-        no other keys.
+        Synaptic weights (in uS) of NMDA receptors, keyed by cell type.
+    synaptic_delays : dict or float
+        Synaptic delay (in ms) at the column origin. A float applies to all
+        targets. Dictionary keys must match the union of the keys in
+        ``weights_ampa`` and ``weights_nmda``.
     location : str
         Synaptic location. Distal drives cannot target layer 5 basket cells.
     cell_types : dict
         Network cell types whose metadata identify layer 5 basket cells.
-    probability : float or dict, default=1.0
-        Connection probability shared by all targets or specified for
-        exactly the same target cell types as the delays.
+    probability : dict or float (default: 1.0)
+        Probability of connection between a source and a target cell.
+        A float applies to all targets. Dictionary keys must match the
+        target cell types.
 
     Returns
     -------
@@ -49,7 +49,7 @@ def _get_target_properties(
         Receptor weights for each target, keyed first by cell type and
         then by receptor name.
     delays_by_type : dict
-        Synaptic delay in ms for each target cell type.
+        Synaptic delay (in ms) for each target cell type.
     probability_by_type : dict
         Connection probability for each target cell type.
     """
@@ -148,7 +148,7 @@ def _check_drive_parameter_values(drive_type, **kwargs):
         If a value violates these bounds, the drive stops before it starts,
         or the interval from the first to the last spike in a burst exceeds
         the burst period. The burst check requires ``numspikes``, ``spike_isi``
-        (ms), and ``burst_rate`` (Hz).
+        (in ms), and ``burst_rate`` (in Hz).
     """
     if "tstop" in kwargs:
         if kwargs["tstop"] is not None:
@@ -184,9 +184,9 @@ def _check_poisson_rates(rate_constant, target_populations, all_cell_types):
 
     Parameters
     ----------
-    rate_constant : float | dict
-        Firing rate in Hz shared by all targets, or a mapping from cell
-        type names to firing rates in Hz.
+    rate_constant : float or dict of floats
+        Firing rate (in Hz) shared by all targets or specified separately
+        for each target cell type.
     target_populations : set of str
         Cell types targeted by the drive. Each must have an entry if
         ``rate_constant`` is a dictionary.
