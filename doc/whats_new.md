@@ -42,6 +42,7 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
 
 - [Sahil Kumar][]
 - [Austin E. Soplata][]
+- [Rachit][]
 
 ### Changelog
 
@@ -52,6 +53,9 @@ merged into `master`! Use `git log` instead and cross-reference instead. -->
   request review checklist in `.github/instructions/code-review.instructions.md`), and
   document how developers can add their own local-only AI configuration, by
   [Austin E. Soplata][] in {gh}`1438`.
+
+- Document external drive parameters and validation helpers in `drives.py`,
+  by [Rachit][] in {gh}`1452`.
 
 ## 1.0.0 Release Notes
 
@@ -1912,3 +1916,4 @@ v0.4 represents a major milestone in development of `hnn_core` and the HNN ecosy
 [Dev Agarwal]: https://github.com/Dev82545
 [Sourav Rajvi]: https://github.com/Souravrajvi0
 [Sahil Kumar]: https://github.com/sahil07-rg
+[Rachit]: https://github.com/GeneralAumsum07
